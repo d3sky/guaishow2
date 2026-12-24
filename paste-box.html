@@ -1,0 +1,24 @@
+<div class="paste-box">
+    <h3 style="margin-top: 0;" data-i18n="paste.title">粘贴到远端</h3>
+    <div class="paste-char-counter" id="pasteCharCounter">0 / 1000</div>
+    <textarea id="pasteTextarea" placeholder="输入要发送到远端的文字…" data-i18n-attr="placeholder:paste.placeholder" maxlength="1000"></textarea>
+    <div id="pasteProgressBar" class="ui progress" style="display: none;">
+        <div class="bar"></div>
+    </div>
+    <div class="paste-box-buttons">
+        <button id="btnCancelPaste" class="ui orange button" style="display: none;">
+            <i class="stop icon"></i> <span data-i18n="common.cancel">取消</span>
+        </button>
+        <button id="btnClearPaste" class="ui basic button">
+            <i class="red eraser icon"></i> <span data-i18n="common.clear">清空</span>
+        </button>
+        <button id="btnClosePaste" class="ui basic button">
+            <i class="times icon"></i> <span data-i18n="common.close">关闭</span>
+        </button>
+        <button id="btnSendPaste" class="ui basic button">
+            <i class="blue paper plane icon"></i> <span data-i18n="common.send">发送</span>
+        </button>
+    </div>
+
+</div>
+<script src="paste-box.js"></script>

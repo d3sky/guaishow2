@@ -1,0 +1,65 @@
+<!-- Copy Box: Area-select OCR from video viewport -->
+
+<!-- Selection overlay – covers the viewport while user draws a rectangle -->
+<div id="copyBoxOverlay" class="copy-box-overlay" style="display:none;">
+    <canvas id="copyBoxCanvas" class="copy-box-canvas"></canvas>
+    <div class="copy-box-hint" data-i18n="copy.hint">按住并拖动，框选要识别的区域</div>
+</div>
+
+<!-- Language picker popup – appears near the selected area -->
+<div id="copyBoxLangPopup" class="copy-box-lang-popup" style="display:none;">
+    <div class="copy-box-lang-inner">
+        <label><strong data-i18n="copy.langLabel">识别语言</strong></label>
+        <select id="copyBoxLangSelect" class="ui dropdown copy-box-lang-select">
+            <option value="terminal" data-i18n="copy.langTerminal">终端（精确，需校准）</option>
+            <option value="eng" selected data-i18n="copy.lang.eng">英语</option>
+            <option value="chi_sim" data-i18n="copy.lang.chi_sim">简体中文</option>
+            <option value="chi_tra" data-i18n="copy.lang.chi_tra">繁体中文</option>
+            <option value="jpn" data-i18n="copy.lang.jpn">日语</option>
+            <option value="kor" data-i18n="copy.lang.kor">韩语</option>
+            <option value="fra" data-i18n="copy.lang.fra">法语</option>
+            <option value="deu" data-i18n="copy.lang.deu">德语</option>
+            <option value="spa" data-i18n="copy.lang.spa">西班牙语</option>
+            <option value="por" data-i18n="copy.lang.por">葡萄牙语</option>
+            <option value="ita" data-i18n="copy.lang.ita">意大利语</option>
+            <option value="rus" data-i18n="copy.lang.rus">俄语</option>
+            <option value="ara" data-i18n="copy.lang.ara">阿拉伯语</option>
+            <option value="hin" data-i18n="copy.lang.hin">印地语</option>
+            <option value="tha" data-i18n="copy.lang.tha">泰语</option>
+            <option value="vie" data-i18n="copy.lang.vie">越南语</option>
+            <option value="nld" data-i18n="copy.lang.nld">荷兰语</option>
+            <option value="pol" data-i18n="copy.lang.pol">波兰语</option>
+            <option value="tur" data-i18n="copy.lang.tur">土耳其语</option>
+            <option value="ukr" data-i18n="copy.lang.ukr">乌克兰语</option>
+            <option value="swe" data-i18n="copy.lang.swe">瑞典语</option>
+        </select>
+        <div class="copy-box-lang-buttons">
+            <button id="copyBoxCancel" class="ui mini button"><i class="times icon"></i> <span data-i18n="common.cancel">取消</span></button>
+            <button id="copyBoxOk" class="ui mini primary button"><i class="check icon"></i> <span data-i18n="common.confirm">确定</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- Result popup – shows OCR text for the user to copy -->
+<div id="copyBoxResult" class="copy-box-result-container" style="display:none;">
+    <div class="copy-box-result">
+        <h3 style="margin-top:0;" data-i18n="copy.resultTitle">识别结果</h3>
+        <div id="copyBoxStatus" class="copy-box-status" style="display:none;">
+            <div class="ui active inline small loader"></div>
+            <span id="copyBoxStatusText" data-i18n="copy.preparing">正在准备识别…</span>
+        </div>
+        <textarea id="copyBoxTextarea" readonly placeholder="识别结果会显示在这里…" data-i18n-attr="placeholder:copy.placeholder"></textarea>
+        <div class="copy-box-options">
+            <div class="ui checkbox">
+                <input type="checkbox" id="copyBoxTrimSpaces">
+                <label data-i18n="copy.trim">去掉空格（适合中日韩文字）</label>
+            </div>
+        </div>
+        <div class="copy-box-result-buttons">
+            <button id="copyBoxCopyBtn" class="ui basic button"><i class="green copy icon"></i> <span data-i18n="common.copy">复制</span></button>
+            <button id="copyBoxCloseBtn" class="ui basic button"><i class="times icon"></i> <span data-i18n="common.close">关闭</span></button>
+        </div>
+    </div>
+</div>
+
+<script src="copy-box.js"></script>

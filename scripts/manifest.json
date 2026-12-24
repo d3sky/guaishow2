@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "packs": {
+    "app": {
+      "version": "7c5256617ac1",
+      "size": 398102,
+      "sha256": "7f8dfeb2d60b85c228e6d3851bb40c744883cb8b8d7f16d1b4a33a65cbbaca07",
+      "stage": "boot",
+      "updateMode": "prompt",
+      "url": "https://kvm.guai.show/scripts/desktop/packs/app-7c5256617ac1.zip"
+    },
+    "fomantic": {
+      "version": "46d7b3ab9c16",
+      "size": 2943832,
+      "sha256": "06f27e76fef1063e28ca5ff7e5a315461aada68a1c80100dc10b85c90a4c9b54",
+      "stage": "boot",
+      "updateMode": "prompt",
+      "url": "https://kvm.guai.show/scripts/desktop/packs/fomantic-46d7b3ab9c16.zip"
+    },
+    "ocr": {
+      "version": "af3768663b08",
+      "size": 11458545,
+      "sha256": "ea7ea86dde01fbe75d9edb3e9ff953262e2091fa3e4f1aecec50201d9e386e43",
+      "stage": "background",
+      "updateMode": "auto",
+      "url": "https://kvm.guai.show/scripts/desktop/packs/ocr-af3768663b08.zip"
+    }
+  },
+  "shell": {
+    "version": "1.1.0",
+    "url": "https://kvm.guai.show/scripts/desktop/USB-KVM.exe"
+  }
+}
