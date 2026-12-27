@@ -18,6 +18,10 @@
     var pendingReload = {};
     var pollTimer = null;
     var polling = false;
+    var OCR_DONE_NOTICE_MS = 10000;
+    var ocrDownloadPending = false;
+    var ocrNoticeUntil = 0;
+    var ocrNoticeTimer = null;
 
     global.DezKVMDesktop = {
         shell: 'wails',
@@ -86,6 +90,7 @@
                     if (typeof onProgress === 'function') {
                         try { onProgress(p); } catch (_) {}
                     }
+                    trackOcrState(p);
                     var busy = p.status === 'downloading' || p.status === 'extracting';
                     if (p.ready && !busy) {
                         if (settled) return;
@@ -100,10 +105,55 @@
                 }).catch(fail);
             }
 
-            call('EnsurePack', id).then(function () {
+            call('GetClientState').then(function (state) {
+                var p = findPack(state, id);
+                if (id === 'ocr' && p && !p.ready) {
+                    ocrDownloadPending = true;
+                }
+                return call('EnsurePack', id);
+            }).then(function () {
                 check();
             }).catch(fail);
         });
+    }
+
+    function ocrBusy(p) {
+        return p.status === 'downloading' || p.status === 'extracting' || p.status === 'switching';
+    }
+
+    function trackOcrState(p) {
+        if (!p || p.id !== 'ocr') return;
+        if (ocrBusy(p)) {
+            ocrDownloadPending = true;
+            return;
+        }
+        if (ocrDownloadPending && p.ready && !p.error) {
+            ocrDownloadPending = false;
+            showOcrNotice();
+        }
+    }
+
+    function showOcrNotice() {
+        ocrNoticeUntil = Date.now() + OCR_DONE_NOTICE_MS;
+        if (ocrNoticeTimer) clearTimeout(ocrNoticeTimer);
+        ocrNoticeTimer = setTimeout(function () {
+            ocrNoticeTimer = null;
+            ocrNoticeUntil = 0;
+            render(current);
+        }, OCR_DONE_NOTICE_MS);
+        render(current);
+    }
+
+    function hideOcrNotice() {
+        if (ocrNoticeTimer) {
+            clearTimeout(ocrNoticeTimer);
+            ocrNoticeTimer = null;
+        }
+        ocrNoticeUntil = 0;
+    }
+
+    function ocrNoticeActive() {
+        return ocrNoticeUntil > Date.now();
     }
 
     function ensurePanel() {
@@ -120,7 +170,15 @@
 
     function onPanelClick(ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-asset-action]') : null;
-        if (!btn) return;
+        if (!btn) {
+            // Clicking the panel background/padding also dismisses a lone OCR success notice.
+            if (ocrNoticeActive() && panel && panel.querySelector('.asset-success') &&
+                panel.querySelectorAll('.asset-row').length === 1) {
+                hideOcrNotice();
+                render(current);
+            }
+            return;
+        }
         var action = btn.getAttribute('data-asset-action');
         var id = btn.getAttribute('data-pack') || '';
         if (action === 'update') {
@@ -133,6 +191,10 @@
             call('UpdatePack', id).catch(function () { refresh(); });
         } else if (action === 'ignore') {
             call('IgnorePackUpdate', id).catch(function () {});
+        } else if (action === 'close-ocr-done') {
+            hideOcrNotice();
+            render(current);
+            return;
         } else if (action === 'shell-download') {
             if (current && current.shellUpdate) {
                 call('OpenExternalURL', current.shellUpdate.url).catch(function () {});
@@ -222,6 +284,13 @@
                 escapeHTML(t('assets.ignore')) + '</button>' +
                 '</div></div>';
         }
+
+        if (ocrNoticeActive()) {
+            html += '<div class="asset-row asset-success" data-asset-action="close-ocr-done">' +
+                '<div class="asset-head"><span class="asset-title">' +
+                escapeHTML(t('assets.ocrDownloaded')) +
+                '</span></div></div>';
+        }
         return html;
     }
 
@@ -249,6 +318,7 @@
         polling = true;
         call('GetClientState').then(function (state) {
             current = state;
+            trackOcrState(findPack(state, 'ocr'));
             if (state && state.shellVersion) {
                 if (global.DezKVMDesktop.version !== state.shellVersion) {
                     global.DezKVMDesktop.version = state.shellVersion;

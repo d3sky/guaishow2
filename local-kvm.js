@@ -840,36 +840,53 @@ class HIDController {
 
     // --- Keyboard Emulation ---
 
-    // Set modifier key (Ctrl, Shift, Alt, GUI)
-    async SetModifierKey(keycode, isRight) {
+    // Convert a modifier keycode to its HID modifier byte bit.
+    // 91/92 are Left/Right Windows (or macOS Left/Right Command); 93 is what
+    // some macOS browsers report for the right Command key.
+    modifierBitFor(keycode, isRight) {
         const MOD_LCTRL = 0x01, MOD_LSHIFT = 0x02, MOD_LALT = 0x04, MOD_LGUI = 0x08;
         const MOD_RCTRL = 0x10, MOD_RSHIFT = 0x20, MOD_RALT = 0x40, MOD_RGUI = 0x80;
-        let modifierBit = 0;
         switch (keycode) {
-            case 17: modifierBit = isRight ? MOD_RCTRL : MOD_LCTRL; break;
-            case 16: modifierBit = isRight ? MOD_RSHIFT : MOD_LSHIFT; break;
-            case 18: modifierBit = isRight ? MOD_RALT : MOD_LALT; break;
-            case 91: modifierBit = isRight ? MOD_RGUI : MOD_LGUI; break;
-            default: throw new Error("Not a modifier key");
+            case 17: return isRight ? MOD_RCTRL : MOD_LCTRL;
+            case 16: return isRight ? MOD_RSHIFT : MOD_LSHIFT;
+            case 18: return isRight ? MOD_RALT : MOD_LALT;
+            case 91: return isRight ? MOD_RGUI : MOD_LGUI;
+            case 92:
+            case 93: return MOD_RGUI;
+            default: return 0;
         }
+    }
+
+    // Set modifier key (Ctrl, Shift, Alt, GUI)
+    async SetModifierKey(keycode, isRight) {
+        const modifierBit = this.modifierBitFor(keycode, isRight);
+        if (!modifierBit) throw new Error("Not a modifier key");
         this.hidState.Modkey |= modifierBit;
         await this.keyboardSendKeyCombinations();
     }
 
     // Unset modifier key (Ctrl, Shift, Alt, GUI)
     async UnsetModifierKey(keycode, isRight) {
-        const MOD_LCTRL = 0x01, MOD_LSHIFT = 0x02, MOD_LALT = 0x04, MOD_LGUI = 0x08;
-        const MOD_RCTRL = 0x10, MOD_RSHIFT = 0x20, MOD_RALT = 0x40, MOD_RGUI = 0x80;
-        let modifierBit = 0;
-        switch (keycode) {
-            case 17: modifierBit = isRight ? MOD_RCTRL : MOD_LCTRL; break;
-            case 16: modifierBit = isRight ? MOD_RSHIFT : MOD_LSHIFT; break;
-            case 18: modifierBit = isRight ? MOD_RALT : MOD_LALT; break;
-            case 91: modifierBit = isRight ? MOD_RGUI : MOD_LGUI; break;
-            default: throw new Error("Not a modifier key");
-        }
+        const modifierBit = this.modifierBitFor(keycode, isRight);
+        if (!modifierBit) throw new Error("Not a modifier key");
         this.hidState.Modkey &= ~modifierBit;
         await this.keyboardSendKeyCombinations();
+    }
+
+    // Release all keyboard state (modifiers + 6-key array). Used when the page
+    // loses focus, because the keyup for keys like Windows/Command can be
+    // swallowed by the local OS (Start menu), which would otherwise leave the
+    // remote side holding a stuck modifier.
+    async ReleaseAllKeys() {
+        const hasState = this.hidState.Modkey !== 0 ||
+            this.hidState.KeyboardButtons.some(k => k !== 0);
+        if (!hasState) return;
+        this.hidState.Modkey = 0;
+        this.hidState.KeyboardButtons = [0, 0, 0, 0, 0, 0];
+        if (!serialPort || !serialPort.readable || !serialPort.writable) return;
+        try {
+            await this.keyboardSendKeyCombinations();
+        } catch (_) {}
     }
 
     // Send a keyboard press by JavaScript keycode
@@ -1032,12 +1049,29 @@ let relativeMouseSensitivity = 1.0;
 // CTRL ↔ CMD swap flag
 let ctrlCmdSwapEnabled = false;
 
-// Swap Ctrl (17) and Meta/CMD (91) keycodes when swap is enabled
+// Swap Ctrl (17) and Meta/CMD/GUI keycodes when swap is enabled
 function swapCtrlCmd(keyCode) {
     if (!ctrlCmdSwapEnabled) return keyCode;
     if (keyCode === 17) return 91;
-    if (keyCode === 91) return 17;
+    if (keyCode === 91 || keyCode === 92 || keyCode === 93) return 17;
     return keyCode;
+}
+
+// Modifier detection by event.key/code (Firefox may report "OS" for the
+// Windows/Command key) and normalization of the GUI keyCode (the right
+// Command key on macOS can be 93; MetaRight is normalized to right Windows 92).
+function isModifierKeyEvent(e) {
+    return e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' ||
+        e.key === 'Meta' || e.key === 'OS' ||
+        e.code === 'MetaLeft' || e.code === 'MetaRight' ||
+        e.code === 'OSLeft' || e.code === 'OSRight';
+}
+
+function modifierKeyCodeFromEvent(e) {
+    if (e.code === 'MetaRight' || e.code === 'OSRight') return 92;
+    if (e.code === 'MetaLeft' || e.code === 'OSLeft') return 91;
+    if (e.key === 'Meta' || e.key === 'OS') return (e.keyCode === 92 || e.keyCode === 93) ? 92 : 91;
+    return e.keyCode;
 }
 
 /* =======================================================================
@@ -1093,7 +1127,7 @@ function isStackToggleEvent(e) {
 }
 
 function isModifierKeyName(key) {
-    return key === 'Control' || key === 'Shift' || key === 'Alt' || key === 'Meta';
+    return key === 'Control' || key === 'Shift' || key === 'Alt' || key === 'Meta' || key === 'OS';
 }
 
 function formatStackKeyLabel(e) {
@@ -1102,7 +1136,8 @@ function formatStackKeyLabel(e) {
         case 'Control': return right ? 'RCtrl' : 'Ctrl';
         case 'Shift':   return right ? 'RShift' : 'Shift';
         case 'Alt':     return right ? 'RAlt' : 'Alt';
-        case 'Meta':    return right ? 'RWin' : 'Win';
+        case 'Meta':
+        case 'OS':      return right ? 'RWin' : 'Win';
         case ' ':       return 'Space';
         case 'Delete':  return 'Del';
         case 'Escape':  return 'Esc';
@@ -1198,7 +1233,7 @@ function addStackedKey(e) {
         }
     }
     stackedKeys.push({
-        keyCode: e.keyCode,
+        keyCode: isModifier ? modifierKeyCodeFromEvent(e) : e.keyCode,
         location: e.location,
         isModifier: isModifier,
         label: formatStackKeyLabel(e),
@@ -1216,23 +1251,31 @@ async function sendStackedKeys(keys) {
     if (!controller) return;
     const mods = keys.filter(k => k.isModifier);
     const regular = keys.filter(k => !k.isModifier).slice(0, MAX_STACKED_REGULAR_KEYS);
+    const pressedMods = [];
+    const pressedRegular = [];
     try {
         for (const m of mods) {
-            await controller.SetModifierKey(swapCtrlCmd(m.keyCode), m.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
+            const code = swapCtrlCmd(m.keyCode);
+            const right = m.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT;
+            await controller.SetModifierKey(code, right);
+            pressedMods.push({ code, right });
         }
         for (const r of regular) {
             await controller.SendKeyboardPress(r.keyCode);
+            pressedRegular.push(r);
         }
         // Brief hold so the host registers the combination
         await new Promise(res => setTimeout(res, 50));
-        for (const r of regular) {
-            await controller.SendKeyboardRelease(r.keyCode);
-        }
-        for (const m of mods) {
-            await controller.UnsetModifierKey(swapCtrlCmd(m.keyCode), m.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
-        }
     } catch (err) {
         console.error('Failed to send stacked keys:', err);
+    } finally {
+        // Always release whatever was pressed, even if one step failed.
+        for (const r of pressedRegular.reverse()) {
+            await controller.SendKeyboardRelease(r.keyCode).catch(() => {});
+        }
+        for (const m of pressedMods.reverse()) {
+            await controller.UnsetModifierKey(m.code, m.right).catch(() => {});
+        }
     }
 }
 
@@ -1243,8 +1286,9 @@ async function forwardToggleKeyTap(e) {
     try {
         if (isModifierKeyName(e.key)) {
             const isRight = e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT;
-            await controller.SetModifierKey(swapCtrlCmd(e.keyCode), isRight);
-            await controller.UnsetModifierKey(swapCtrlCmd(e.keyCode), isRight);
+            const code = modifierKeyCodeFromEvent(e);
+            await controller.SetModifierKey(swapCtrlCmd(code), isRight);
+            await controller.UnsetModifierKey(swapCtrlCmd(code), isRight);
         } else {
             await controller.SendKeyboardPress(e.keyCode);
             await controller.SendKeyboardRelease(e.keyCode);
@@ -1268,10 +1312,10 @@ function handleStackKeydown(e) {
             if (isModifierKeyName(e.key) && controller) {
                 _stackToggleModifierForwarded = true;
                 _stackToggleModInfo = {
-                    keyCode: e.keyCode,
+                    keyCode: modifierKeyCodeFromEvent(e),
                     isRight: e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT,
                 };
-                controller.SetModifierKey(swapCtrlCmd(e.keyCode), _stackToggleModInfo.isRight).catch(() => {});
+                controller.SetModifierKey(swapCtrlCmd(_stackToggleModInfo.keyCode), _stackToggleModInfo.isRight).catch(() => {});
             }
             // Show the filling pill indicator while the long-press is in progress
             showStackTrigger(stackKeyLongPressMs);
@@ -1443,9 +1487,9 @@ window.addEventListener('keydown', async (e) => {
     //if (e.repeat) return;
     try {
         e.preventDefault();
-        // Modifier keys
-        if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') {
-            await controller.SetModifierKey(swapCtrlCmd(e.keyCode), e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
+        // Modifier keys (including Meta/OS = Windows key / Command key)
+        if (isModifierKeyEvent(e)) {
+            await controller.SetModifierKey(swapCtrlCmd(modifierKeyCodeFromEvent(e)), e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
         } else {
             await controller.SendKeyboardPress(e.keyCode);
         }
@@ -1456,11 +1500,15 @@ window.addEventListener('keydown', async (e) => {
 });
 
 window.addEventListener('keyup', async (e) => {
-    // Skip HID forwarding when typing in input fields
-    if (isTypingInInput(e)) return;
+    const modifierEvent = isModifierKeyEvent(e);
+    const typing = isTypingInInput(e);
+    // Skip HID forwarding when typing in input fields, but still release
+    // modifiers here: a modifier may have been pressed before focus moved into
+    // the input, and losing its keyup would leave it stuck on the remote side.
+    if (typing && !modifierEvent) return;
 
     // Stacked Keys interception
-    if (handleStackKeyup(e)) return;
+    if (!typing && handleStackKeyup(e)) return;
 
     // Allow Ctrl+V to be handled by paste-box.js
     if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
@@ -1468,15 +1516,26 @@ window.addEventListener('keyup', async (e) => {
     }
     
     try {
-        if (e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta') {
-            await controller.UnsetModifierKey(swapCtrlCmd(e.keyCode), e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
-        } else {
+        if (modifierEvent) {
+            await controller.UnsetModifierKey(swapCtrlCmd(modifierKeyCodeFromEvent(e)), e.location === KeyboardEvent.DOM_KEY_LOCATION_RIGHT);
+        } else if (!typing) {
             await controller.SendKeyboardRelease(e.keyCode);
         }
         e.preventDefault();
     } catch (err) {
         // Ignore unsupported keys
     }
+});
+
+// Keys like Windows/Command hand focus to the local OS (Start menu), so the
+// keyup never reaches the page and the remote side would keep the modifier
+// pressed. Release all keyboard state as soon as this window loses focus.
+function releaseKeysOnBlur() {
+    if (controller) controller.ReleaseAllKeys();
+}
+window.addEventListener('blur', releaseKeysOnBlur);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) releaseKeysOnBlur();
 });
 
 // Baudrate change handler - reconnect with new baudrate

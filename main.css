@@ -1395,3 +1395,10 @@ html.theme-black-green .serial-choose-actions .ui.button:not(.basic) {
 .asset-pack-ui .asset-error .asset-title {
     color: #b03030;
 }
+.asset-pack-ui .asset-success {
+    cursor: pointer;
+}
+.asset-pack-ui .asset-success .asset-title {
+    color: #2e7d32;
+    font-weight: 600;
+}

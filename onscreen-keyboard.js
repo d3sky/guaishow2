@@ -267,15 +267,30 @@ document.addEventListener('i18n:change', function () {
     $('#btnToggleHoldMode').attr('title', I18N.t(holdModeEnabled ? 'kbd.holdTitleOn' : 'kbd.holdTitleOff'));
 });
 
+function isModifierKeyCode(keyCode) {
+    return keyCode === 16 || keyCode === 17 || keyCode === 18 ||
+        keyCode === 91 || keyCode === 92 || keyCode === 93;
+}
+
 function sendVirtualKeyPress(keyCode, isRightModifier = false) {
     if (typeof controller !== 'undefined' && controller) {
-        controller.SendKeyboardPress(keyCode);
+        if (isModifierKeyCode(keyCode)) {
+            const code = (typeof swapCtrlCmd === 'function') ? swapCtrlCmd(keyCode) : keyCode;
+            controller.SetModifierKey(code, isRightModifier).catch(() => {});
+        } else {
+            controller.SendKeyboardPress(keyCode);
+        }
     }
 }
 
 function sendVirtualKeyRelease(keyCode, isRightModifier = false) {
     if (typeof controller !== 'undefined' && controller) {
-        controller.SendKeyboardRelease(keyCode);
+        if (isModifierKeyCode(keyCode)) {
+            const code = (typeof swapCtrlCmd === 'function') ? swapCtrlCmd(keyCode) : keyCode;
+            controller.UnsetModifierKey(code, isRightModifier).catch(() => {});
+        } else {
+            controller.SendKeyboardRelease(keyCode);
+        }
     }
 }
 

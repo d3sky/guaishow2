@@ -381,7 +381,8 @@
             'assets.shellUpdate': '发现桌面程序新版本 {version}',
             'assets.waitingOcr': 'OCR 组件尚未就绪，正在准备…',
             'assets.failed': '{name} 更新失败：{error}',
-            'assets.retry': '重试'
+            'assets.retry': '重试',
+            'assets.ocrDownloaded': 'OCR 组件下载成功'
         },
 
         en: {
@@ -756,7 +757,8 @@
             'assets.shellUpdate': 'New desktop app version {version} is available',
             'assets.waitingOcr': 'OCR component is not ready yet, preparing…',
             'assets.failed': '{name} update failed: {error}',
-            'assets.retry': 'Retry'
+            'assets.retry': 'Retry',
+            'assets.ocrDownloaded': 'OCR component downloaded successfully'
         }
     };
 
