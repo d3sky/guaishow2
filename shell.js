@@ -23,7 +23,7 @@
     var ocrNoticeUntil = 0;
     var ocrNoticeTimer = null;
 
-    global.DezKVMDesktop = {
+    global.UsbKvmDesktop = {
         shell: 'wails',
         product: 'USB-KVM',
         version: ''
@@ -68,10 +68,10 @@
         return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(0, Math.round(bytes / 1024)) + ' KB';
     }
 
-    /*
-     * 确保指定资源包可用；若缺失则请求后端开始下载，并在轮询中回报进度。
-     * 解析为已就绪的 pack 状态；失败时 reject。
-     */
+    
+
+
+
     function ensurePack(id, onProgress) {
         return new Promise(function (resolve, reject) {
             var settled = false;
@@ -160,7 +160,7 @@
         if (panel) return panel;
         if (!document.body) return null;
         panel = document.createElement('div');
-        panel.id = 'asset-pack-ui';
+        panel.id = 'uk-asset-pack-ui';
         panel.className = 'asset-pack-ui';
         panel.style.display = 'none';
         panel.addEventListener('click', onPanelClick);
@@ -171,7 +171,7 @@
     function onPanelClick(ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-asset-action]') : null;
         if (!btn) {
-            // Clicking the panel background/padding also dismisses a lone OCR success notice.
+            
             if (ocrNoticeActive() && panel && panel.querySelector('.asset-success') &&
                 panel.querySelectorAll('.asset-row').length === 1) {
                 hideOcrNotice();
@@ -320,8 +320,8 @@
             current = state;
             trackOcrState(findPack(state, 'ocr'));
             if (state && state.shellVersion) {
-                if (global.DezKVMDesktop.version !== state.shellVersion) {
-                    global.DezKVMDesktop.version = state.shellVersion;
+                if (global.UsbKvmDesktop.version !== state.shellVersion) {
+                    global.UsbKvmDesktop.version = state.shellVersion;
                     if (global.I18N && typeof global.I18N.apply === 'function') {
                         try { global.I18N.apply(document); } catch (_) {}
                     }
@@ -340,7 +340,7 @@
 
             render(state);
         }).catch(function () {
-            /* 后端尚未就绪时忽略，下个周期重试 */
+            
         }).then(function () {
             polling = false;
         });

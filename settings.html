@@ -1,314 +1,11 @@
-
-<!-- This document is supposed to be loaded via AJAX into viewport.html -->
-<style>
-/* Settings Overlay Styles */
-#settings-overlay{
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 2000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-}
-
-#settings-overlay.visible{
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.settings-panel{
-    position: relative;
-    width: 720px;
-    max-width: 92vw;
-    height: 80vh;
-    background-color: #f5f5f5;
-    border-radius: 0.8em;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.settings-close-btn{
-    position: absolute;
-    top: 0.5em;
-    right: 1.8em;
-    z-index: 10;
-    background: transparent;
-    border: none;
-    font-size: 1.15em;
-    cursor: pointer;
-    color: #666;
-    padding: 0.3em;
-    line-height: 1;
-    border-radius: 4px;
-    transition: background 0.15s;
-    margin-right: 0 !important;
-}
-
-.settings-close-btn:hover{
-    background: rgba(0,0,0,0.08);
-    color: #333;
-}
-
-.settings-layout{
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-}
-
-/* Left column – category menu */
-.settings-menu-col{
-    width: 200px;
-    min-width: 170px;
-    background: #eaeaea;
-    border-right: 1px solid #d8d8d8;
-    padding: 1.2em;
-    padding-right: 0.6em;
-    overflow-y: auto;
-}
-
-.settings-category-menu{
-    width: 100% !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-}
-
-.settings-category-menu .item{
-    border-radius: 6px !important;
-    margin-bottom: 2px !important;
-    padding: 0.75em 1em !important;
-    font-size: 0.92em !important;
-    color: #444 !important;
-    transition: background 0.15s !important;
-}
-
-.settings-category-menu .item:hover{
-    background: rgba(0,0,0,0.06) !important;
-}
-
-.settings-category-menu .item.active{
-    background: rgba(33,133,208,0.14) !important;
-    color: #1a69a4 !important;
-    font-weight: 600 !important;
-}
-
-.settings-category-menu .item i.icon{
-    margin-right: 0.5em;
-    opacity: 0.7;
-}
-
-/* Right column – content */
-.settings-content-col{
-    flex: 1;
-    padding: 1.6em 2em;
-    overflow-y: auto;
-}
-
-.settings-tab-content{
-    display: none;
-}
-
-.settings-tab-content.active{
-    display: block;
-}
-
-.settings-tab-content .ui.header{
-    margin-bottom: 0 !important;
-}
-
-.settings-field{
-    margin-bottom: 1.6em;
-}
-
-.settings-field > label{
-    display: block;
-    font-weight: 600;
-    font-size: 0.95em;
-    margin-bottom: 0.15em;
-    color: #333;
-}
-
-.settings-field .field-description{
-    font-size: 0.85em;
-    color: #777;
-    margin: 0 0 0.6em 0;
-}
-
-.settings-field .ui.dropdown,
-.settings-field select{
-    max-width: 320px;
-}
-
-.settings-field select:disabled{
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.settings-field .ui.checkbox{
-    margin-top: 0.3em;
-}
-
-.settings-field .ui.checkbox label{
-    font-weight: normal !important;
-    color: #555 !important;
-}
-
-/* Video input selector & preview */
-.settings-field select.video-device-dropdown,
-.settings-field select.capture-mode-dropdown{
-    width: 100%;
-    max-width: 420px;
-}
-
-.video-device-preview-wrap{
-    width: 100%;
-    max-width: 420px;
-    aspect-ratio: 16 / 9;
-    margin-top: 0.8em;
-    background: #000;
-    border: 1px solid #d8d8d8;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.video-device-preview-wrap video{
-    width: 100%;
-    height: 100%;
-    display: block;
-    /* Letterbox instead of cropping, capture sources are not always 16:9 */
-    object-fit: contain;
-}
-
-#videoDevicePreviewStatus{
-    margin-top: 0.5em;
-    max-width: 420px;
-}
-
-/* In-app confirm layer (no native dialog) */
-#factoryResetModal{
-    position: absolute;
-    inset: 0;
-    z-index: 80;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 1.25em;
-    background: rgba(12, 14, 18, 0.45);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-}
-#factoryResetModal.visible{
-    display: flex;
-}
-.factory-reset-panel{
-    background: #f7f7f8;
-    border-radius: 1rem;
-    max-width: 400px;
-    width: 100%;
-    padding: 1.75em 1.5em 1.35em;
-    text-align: center;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
-    border: 1px solid rgba(0, 0, 0, 0.06);
-}
-.factory-reset-panel .reset-icon{
-    width: 3em;
-    height: 3em;
-    margin: 0 auto 0.75em;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(219, 40, 40, 0.12);
-    color: #db2828;
-}
-.factory-reset-panel .reset-icon i.icon{
-    margin: 0 !important;
-    font-size: 1.4em !important;
-}
-.factory-reset-panel h3{
-    margin: 0 0 0.45em;
-    font-size: 1.15em;
-    color: #222;
-}
-.factory-reset-panel p{
-    margin: 0 0 1.25em;
-    font-size: 0.92em;
-    line-height: 1.55;
-    color: #666;
-}
-.factory-reset-actions{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55em;
-    justify-content: center;
-}
-.factory-reset-actions .ui.button{
-    margin: 0 !important;
-}
-html.theme-black-green .factory-reset-panel{
-    background: #1e1e1e;
-    border-color: #2a2a2a;
-}
-html.theme-black-green .factory-reset-panel h3{
-    color: #eaeaea;
-}
-html.theme-black-green .factory-reset-panel p{
-    color: #9a9a9a;
-}
-html.theme-black-green .factory-reset-actions .ui.button:not(.red){
-    background: rgba(255,255,255,0.06) !important;
-    color: #ccc !important;
-    box-shadow: none !important;
-}
-
-/* Responsive: stack on small screens */
-@media (max-width: 580px){
-    .settings-layout{
-        flex-direction: column;
-    }
-
-    .settings-menu-col{
-        width: 100%;
-        min-width: unset;
-        border-right: none;
-        border-bottom: 1px solid #d8d8d8;
-        padding: 0.6em;
-    }
-
-    .settings-category-menu{
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: wrap !important;
-        gap: 0.3em;
-    }
-
-    .settings-category-menu .item{
-        flex: 0 0 auto;
-        margin-bottom: 0 !important;
-    }
-
-    .settings-content-col{
-        padding: 1em;
-    }
-}
-</style>
+<!-- Settings overlay, loaded into #uk-settings-overlay -->
 <div class="settings-panel">
-    <!-- Close button -->
+    
     <button class="settings-close-btn ui circular icon button" onclick="closeSettingsOverlay()">
         <i class="close icon"></i>
     </button>
     <div class="settings-layout">
-        <!-- Left: category menu -->
+        
         <div class="settings-menu-col">
             <div class="ui secondary vertical menu settings-category-menu">
                 <a class="item active" data-tab="display">
@@ -331,9 +28,9 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 </a>
             </div>
         </div>
-        <!-- Right: settings content -->
+        
         <div class="settings-content-col">
-            <!-- Display -->
+            
             <div class="settings-tab-content active" data-tab="display">
                 <h3 class="ui header">
                     <i class="tv icon"></i>
@@ -344,19 +41,11 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.lang.label">界面语言</label>
                     <p class="field-description" data-i18n="settings.lang.desc">默认跟随系统语言，也可以手动指定。</p>
-                    <select id="languageDropdown" class="ui dropdown">
+                    <select id="uk-language-dropdown" class="ui dropdown">
                         <option value="auto" data-i18n="settings.lang.auto">跟随系统</option>
                         <option value="zh" data-i18n="settings.lang.zh">简体中文</option>
                         <option value="en" data-i18n="settings.lang.en">English</option>
                     </select>
-                </div>
-
-                <div class="settings-field">
-                    <label data-i18n="settings.display.theme">颜色切换</label>
-                    <div class="ui toggle checkbox" id="blackGreenThemeCheckbox">
-                        <input type="checkbox" id="chkSettingsBlackGreenTheme" class="auto-save-setting" onchange="toggleBlackGreenThemeFromSettings()" checked>
-                        <label data-i18n="settings.display.themeEnable">启用深色主题</label>
-                    </div>
                 </div>
 
                 <div class="settings-field">
@@ -365,15 +54,15 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                         选择对应HDMI采集设备，默认保持「自动检测」即可<br>
                         有多个HDMI采集设备需手动指定。
                     </p>
-                    <select id="videoDeviceDropdown" class="ui dropdown video-device-dropdown" onchange="onVideoDeviceSelectionChange()">
+                    <select id="uk-video-device-dropdown" class="ui dropdown video-device-dropdown" onchange="onVideoDeviceSelectionChange()">
                         <option value="auto" data-i18n="settings.display.autoDetect">自动检测</option>
                     </select>
                     <div class="video-device-preview-wrap">
-                        <video id="videoDevicePreview" autoplay muted playsinline></video>
+                        <video id="uk-video-device-preview" autoplay muted playsinline></video>
                     </div>
-                    <p class="field-description" id="videoDevicePreviewStatus"></p>
-                    <div id="videoDeviceActions" style="display: none;">
-                        <button id="videoDeviceConfirmBtn" class="ui small primary button" onclick="confirmVideoDeviceSelection()">
+                    <p class="field-description" id="uk-video-device-preview-status"></p>
+                    <div id="uk-video-device-actions" style="display: none;">
+                        <button id="uk-video-device-confirm-btn" class="ui small primary button" onclick="confirmVideoDeviceSelection()">
                             <i class="check icon"></i> <span data-i18n="settings.display.apply">确认</span>
                         </button>
                         <button class="ui small basic button" onclick="cancelVideoDeviceSelection()" data-i18n="settings.display.cancel">
@@ -385,7 +74,7 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.display.resolution">分辨率</label>
                     <p class="field-description" data-i18n-html="settings.display.resolutionDesc">HDMI采集输出「分辨率@帧率」，默认保持「自动」即可；<br>与USB协商速率有关，如无法显示可手动调低「分辨率@帧率」</p>
-                    <select id="captureModeDropdown" class="ui dropdown capture-mode-dropdown auto-save-setting" title="分辨率@刷新率" data-i18n-attr="title:settings.display.resolutionTitle">
+                    <select id="uk-capture-mode-dropdown" class="ui dropdown capture-mode-dropdown auto-save-setting" title="分辨率@刷新率" data-i18n-attr="title:settings.display.resolutionTitle">
                         <option value="auto" selected data-i18n="settings.display.auto">自动</option>
                     </select>
                 </div>
@@ -393,9 +82,9 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.display.captureProps">采集属性</label>
                     <p class="field-description" data-i18n="settings.display.capturePropsDesc">当前视频采集设备的信息。</p>
-                    <table class="ui celled compact small table" style="max-width: 420px;">
-                        <tbody id="capturePropsBody">
-                            <tr><td colspan="2" style="text-align:center; color:#999;" data-i18n="settings.display.loading">加载中…</td></tr>
+                    <table class="ui celled compact small table settings-compact-table">
+                        <tbody id="uk-capture-props-body">
+                            <tr><td colspan="2" class="settings-table-empty" data-i18n="settings.display.loading">加载中…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -411,8 +100,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.display.sharpening">图像锐化</label>
                     <p class="field-description" data-i18n="settings.display.sharpeningDesc">远端画面是终端时建议开启。可用时走 WebGL，不影响帧率。</p>
-                    <div class="ui toggle checkbox" id="imageSharpeningCheckbox">
-                        <input type="checkbox" id="chkSettingsImageSharpening" class="auto-save-setting" onchange="toggleImageSharpening()">
+                    <div class="ui toggle checkbox" id="uk-image-sharpening-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-image-sharpening" class="auto-save-setting" onchange="toggleImageSharpening()">
                         <label data-i18n="settings.display.sharpeningEnable">启用图像锐化</label>
                     </div>
                 </div>
@@ -420,16 +109,16 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.display.terminal">终端模式</label>
                     <p class="field-description" data-i18n="settings.display.terminalDesc">从视频画面重建远端文本控制台，并以清晰可选中的文字终端叠在采集画面上。需在远端处于 Linux shell 提示符时做一次校准。不可与图像锐化同时使用。</p>
-                    <div class="ui toggle checkbox" id="terminalModeCheckbox">
-                        <input type="checkbox" id="chkSettingsTerminalMode" class="auto-save-setting" onchange="toggleTerminalMode()">
+                    <div class="ui toggle checkbox" id="uk-terminal-mode-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-terminal-mode" class="auto-save-setting" onchange="toggleTerminalMode()">
                         <label data-i18n="settings.display.terminalEnable">启用终端模式</label>
                     </div>
                     <br>
-                    <div class="ui toggle checkbox" id="terminalScaleToFitCheckbox" style="margin-top: 0.6em;">
-                        <input type="checkbox" id="chkSettingsTerminalScaleToFit" class="auto-save-setting" onchange="setKvmTermScaleToFit(this.checked)">
+                    <div class="ui toggle checkbox" id="uk-terminal-scale-to-fit-checkbox" style="margin-top: 0.6em;">
+                        <input type="checkbox" id="uk-chk-settings-terminal-scale-to-fit" class="auto-save-setting" onchange="setKvmTermScaleToFit(this.checked)">
                         <label data-i18n="settings.display.terminalScaleToFit">适应窗口（放大终端区域以填满窗口）</label>
                     </div>
-                    <p id="terminalCalibrationStatus" class="field-description" style="margin-top: 0.8em;" data-i18n="settings.display.terminalNotCalibrated">未校准</p>
+                    <p id="uk-terminal-calibration-status" class="field-description" style="margin-top: 0.8em;" data-i18n="settings.display.terminalNotCalibrated">未校准</p>
                     <button class="ui small basic button" onclick="kvmTermCalibrate()">
                         <i class="crosshairs icon"></i> <span data-i18n="settings.display.calibrate">校准</span>
                     </button>
@@ -439,7 +128,7 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 </div>
             </div>
 
-            <!-- Audio -->
+            
             <div class="settings-tab-content" data-tab="audio">
                 <h3 class="ui header">
                     <i class="volume up icon"></i>
@@ -450,8 +139,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                  <div class="settings-field">
                     <label data-i18n="settings.audio.enable">启用音频</label>
                     <p class="field-description" data-i18n="settings.audio.enableDesc">打开或关闭远端画面的声音。</p>
-                    <div class="ui toggle checkbox" id="enableAudioCheckbox">
-                        <input type="checkbox" id="chkSettingsEnableAudio" class="auto-save-setting" onchange="toggleEnableAudio()" checked>
+                    <div class="ui toggle checkbox" id="uk-enable-audio-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-enable-audio" class="auto-save-setting" onchange="toggleEnableAudio()" checked>
                         <label data-i18n="settings.audio.enable">启用音频</label>
                     </div>
                 </div>
@@ -460,11 +149,11 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                     <label data-i18n="settings.audio.gain">额外增益</label>
                     <p class="field-description" data-i18n="settings.audio.gainDesc">采集卡音源偏小或偏大时，用来调节音量。1.0 倍是原始音量；低于 1.0 倍减弱，高于 1.0 倍放大。增益过高可能出现削波或失真。</p>
                     <br>
-                    <div id="extraGainSlider" class="ui labeled ticked slider"></div>
+                    <div id="uk-extra-gain-slider" class="ui labeled ticked slider"></div>
                 </div>
             </div>
 
-            <!-- Keyboard & Mouse -->
+            
             <div class="settings-tab-content" data-tab="keyboard-mouse">
                 <h3 class="ui header">
                     <i class="keyboard icon"></i>
@@ -475,8 +164,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.showCursor">显示本地光标</label>
                     <p class="field-description" data-i18n="settings.kbm.showCursorDesc">是否在远端画面上显示本机鼠标指针。</p>
-                    <div class="ui toggle checkbox" id="showLocalCursorCheckbox">
-                        <input type="checkbox" id="chkSettingsShowLocalCursor" class="auto-save-setting" onchange="toggleShowLocalCursor()" checked>
+                    <div class="ui toggle checkbox" id="uk-show-local-cursor-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-show-local-cursor" class="auto-save-setting" onchange="toggleShowLocalCursor()" checked>
                         <label data-i18n="settings.kbm.showCursor">显示本地光标</label>
                     </div>
                 </div>
@@ -484,8 +173,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.circleCursor">鼠标指针改为圆圈</label>
                     <p class="field-description" data-i18n="settings.kbm.circleCursorDesc">将网页鼠标指针换成圆圈样式。</p>
-                    <div class="ui toggle checkbox" id="circleCursorCheckbox">
-                        <input type="checkbox" id="chkSettingsCircleCursor" class="auto-save-setting" onchange="toggleCircleCursor()" checked>
+                    <div class="ui toggle checkbox" id="uk-circle-cursor-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-circle-cursor" class="auto-save-setting" onchange="toggleCircleCursor()" checked>
                         <label data-i18n="settings.kbm.circleCursor">鼠标指针改为圆圈</label>
                     </div>
                 </div>
@@ -493,8 +182,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.invertScroll">反转滚轮</label>
                     <p class="field-description" data-i18n="settings.kbm.invertScrollDesc">反转远端画面上的滚轮方向。</p>
-                    <div class="ui toggle checkbox" id="invertScrollwheelCheckbox">
-                        <input type="checkbox" id="chkSettingsInvertScrollwheel" class="auto-save-setting" onchange="toggleInvertScrollwheel()">
+                    <div class="ui toggle checkbox" id="uk-invert-scrollwheel-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-invert-scrollwheel" class="auto-save-setting" onchange="toggleInvertScrollwheel()">
                         <label data-i18n="settings.kbm.invertScroll">反转滚轮</label>
                     </div>
                 </div>
@@ -502,8 +191,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.relativeMouse">相对鼠标</label>
                     <p class="field-description" data-i18n="settings.kbm.relativeMouseDesc">开启或关闭相对鼠标模式。</p>
-                    <div class="ui toggle checkbox" id="relativeMouseModeCheckbox">
-                        <input type="checkbox" id="chkSettingsRelativeMouseMode" class="auto-save-setting" onchange="toggleRelativeMouseMode()">
+                    <div class="ui toggle checkbox" id="uk-relative-mouse-mode-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-relative-mouse-mode" class="auto-save-setting" onchange="toggleRelativeMouseMode()">
                         <label data-i18n="settings.kbm.relativeMouseMode">相对鼠标模式</label>
                     </div>
                 </div>
@@ -512,15 +201,15 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                     <label data-i18n="settings.kbm.sensitivity">相对鼠标灵敏度</label>
                     <p class="field-description" data-i18n="settings.kbm.sensitivityDesc">调节相对鼠标模式下的移动灵敏度。</p>
                     <br>
-                    <div id="relativeMouseSensitivity" class="ui labeled ticked slider"></div>
+                    <div id="uk-relative-mouse-sensitivity" class="ui labeled ticked slider"></div>
                 </div>  
 
 
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.jiggler">鼠标防休眠</label>
                     <p class="field-description" data-i18n="settings.kbm.jigglerDesc">空闲 30 秒后轻微移动鼠标，避免远端进入休眠。</p>
-                    <div class="ui toggle checkbox" id="mouseJigglerCheckbox">
-                        <input type="checkbox" id="chkSettingsMouseJiggler" class="auto-save-setting" onchange="toggleMouseJiggler()">
+                    <div class="ui toggle checkbox" id="uk-mouse-jiggler-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-mouse-jiggler" class="auto-save-setting" onchange="toggleMouseJiggler()">
                         <label data-i18n="settings.kbm.jigglerEnable">启用鼠标防休眠</label>
                     </div>
                 </div>
@@ -528,14 +217,14 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                  <div class="settings-field">
                     <label data-i18n="settings.kbm.askOnPaste">粘贴时询问</label>
                     <p class="field-description" data-i18n="settings.kbm.askOnPasteDesc">按 Ctrl+V 时询问：把快捷键发给远端，还是输入本机剪贴板内容。</p>
-                    <div class="ui toggle checkbox" id="askOnPasteCheckbox">
-                        <input type="checkbox" id="chkSettingsAskOnPaste" class="auto-save-setting" onchange="toggleAskOnPaste()" checked>
+                    <div class="ui toggle checkbox" id="uk-ask-on-paste-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-ask-on-paste" class="auto-save-setting" onchange="toggleAskOnPaste()" checked>
                         <label data-i18n="settings.kbm.askOnPaste">粘贴时询问</label>
                     </div>
                 </div>
             </div>
 
-            <!-- Hotkeys -->
+            
             <div class="settings-tab-content" data-tab="hotkeys">
                 <h3 class="ui header">
                     <i class="bolt icon"></i>
@@ -546,8 +235,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.hotkeys.stack">组合键</label>
                     <p class="field-description" data-i18n="settings.hotkeys.stackDesc">逐个按下按键，再一次发出去。适合本机会先截获的组合，例如 Ctrl + Alt + Del。</p>
-                    <div class="ui toggle checkbox" id="stackKeysEnabledCheckbox">
-                        <input type="checkbox" id="chkSettingsStackKeysEnabled" class="auto-save-setting" onchange="toggleStackKeysEnabled()" checked>
+                    <div class="ui toggle checkbox" id="uk-stack-keys-enabled-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-stack-keys-enabled" class="auto-save-setting" onchange="toggleStackKeysEnabled()" checked>
                         <label data-i18n="settings.hotkeys.stackEnable">启用组合键</label>
                     </div>
                 </div>
@@ -555,7 +244,7 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.hotkeys.toggleKey">组合键切换键</label>
                     <p class="field-description" data-i18n="settings.hotkeys.toggleKeyDesc">用来进入组合键模式并发送的按键。建议选一个平时很少用的键。</p>
-                    <select id="stackKeyToggleDropdown" class="ui dropdown auto-save-setting" onchange="onStackKeyToggleChange()">
+                    <select id="uk-stack-key-toggle-dropdown" class="ui dropdown auto-save-setting" onchange="onStackKeyToggleChange()">
                         <option value="ShiftRight" data-i18n="settings.hotkeys.key.rightShift">右 Shift</option>
                         <option value="ControlRight" data-i18n="settings.hotkeys.key.rightCtrl">右 Ctrl</option>
                         <option value="AltRight" data-i18n="settings.hotkeys.key.rightAlt">右 Alt</option>
@@ -569,11 +258,11 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                     <label data-i18n="settings.hotkeys.longPress">组合键长按时间</label>
                     <p class="field-description" data-i18n="settings.hotkeys.longPressDesc">按住切换键多久后进入组合键模式。设为 0 则关闭长按，短按就会进入。</p>
                     <br>
-                    <div id="stackKeyLongPressSlider" class="ui labeled ticked slider"></div>
+                    <div id="uk-stack-key-long-press-slider" class="ui labeled ticked slider"></div>
                 </div>
             </div>
 
-            <!-- Advanced -->
+            
             <div class="settings-tab-content" data-tab="advanced">
                 <h3 class="ui header">
                     <i class="cogs icon"></i>
@@ -587,14 +276,14 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                         <div class="grouped fields" style="margin: 0;">
                             <div class="field">
                                 <div class="ui radio checkbox">
-                                    <input type="radio" name="baudrate" value="115200" id="baudrate115200" class="auto-save-setting" checked>
-                                    <label for="baudrate115200">115200</label>
+                                    <input type="radio" name="baudrate" value="115200" id="uk-baudrate115200" class="auto-save-setting" checked>
+                                    <label for="uk-baudrate115200">115200</label>
                                 </div>
                             </div>
                             <div class="field">
                                 <div class="ui radio checkbox">
-                                    <input type="radio" name="baudrate" value="9600" id="baudrate9600" class="auto-save-setting">
-                                    <label for="baudrate9600">9600</label>
+                                    <input type="radio" name="baudrate" value="9600" id="uk-baudrate9600" class="auto-save-setting">
+                                    <label for="uk-baudrate9600">9600</label>
                                 </div>
                             </div>
                         </div>
@@ -612,8 +301,8 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="settings-field">
                     <label data-i18n="settings.advanced.save">保存到浏览器本地存储</label>
                     <p class="field-description" data-i18n="settings.advanced.saveDesc">是否把设置保存在浏览器的本地存储中。</p>
-                    <div class="ui toggle checkbox" id="saveSettingsCheckbox">
-                        <input type="checkbox" id="chkSettingsSaveSettings" onchange="toggleSaveSettings()" checked>
+                    <div class="ui toggle checkbox" id="uk-save-settings-checkbox">
+                        <input type="checkbox" id="uk-chk-settings-save-settings" onchange="toggleSaveSettings()" checked>
                         <label data-i18n="settings.advanced.saveEnable">保存设置到本地存储</label>
                     </div>
                 </div>
@@ -627,7 +316,7 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 </div>
             </div>  
 
-            <!-- About -->
+            
             <div class="settings-tab-content" data-tab="about">
                 <h3 class="ui header">
                     <i class="info circle icon"></i>
@@ -637,44 +326,41 @@ html.theme-black-green .factory-reset-actions .ui.button:not(.red){
                 <div class="about-block" style="margin-top: 2.0em;font-size: 0.95em;">
                     
                     <p class="about-lead" style=" line-height: 1.6;">
-                       <strong>USB-KVM 硬件</strong></br>采用MS2109 HDMI视频采集搭配CH9329实现USB键鼠，完成基本的KVM功能与一路可切换的USB。由于KVM三流转出为USB设备，适用硬件更为宽泛。
+                       <strong>USB-KVM 硬件</strong><br>采用MS2109 HDMI视频采集搭配CH9329实现USB键鼠，完成基本的KVM功能与一路可切换的USB。由于KVM三流转出为USB设备，适用硬件更为宽泛。
                     </p>
                     <p class="about-lead" style=" line-height: 1.6;margin-bottom: 1.6em">
-                       <strong>USB-KVM Viewer</strong></br>一种近程控制方案，搭配USB-KVM硬件使用。可方便的对NAS服务器等无头计算机的现场调试救援。
+                       <strong>USB-KVM Viewer</strong><br>一种近程控制方案，搭配USB-KVM硬件使用。可方便的对NAS服务器等无头计算机的现场调试救援。
                     </p>
 
                 </div>
 
                 <div class="ui divider" style="margin-top: 2em; margin-bottom: 1.5em;"></div>
                     <p class="about-meta">
-					    <small>  <a class="about-link" href="https://docs.guai.show/" target="_blank" rel="noopener noreferrer"></i>USB-KVM </a><span id="aboutVersion"></span>
-						  　/　
-                        感谢<a href="https://github.com/tobychui" target="_blank" rel="noopener noreferrer">Toby Chui</a>开源的 <a class="about-link" href="https://github.com/tobychui/DezKVM-Go" target="_blank" rel="noopener noreferrer"></i>DezKVM-Go</a>
-						</small>
-                        <br>
+                        <small><a class="about-link" href="https://docs.guai.show/" target="_blank" rel="noopener noreferrer">USB-KVM</a><span id="uk-about-version"></span>
+                        　/　感谢<a href="https://github.com/tobychui" target="_blank" rel="noopener noreferrer">Toby Chui</a>开源的 <a class="about-link" href="https://github.com/tobychui/DezKVM-Go" target="_blank" rel="noopener noreferrer">DezKVM-Go</a></small>
                     </p>
             </div>
         </div>
     </div>
 </div>
 
-<div id="factoryResetModal" aria-hidden="true">
-    <div class="factory-reset-panel" role="dialog" aria-labelledby="factoryResetTitle">
+<div id="uk-factory-reset-modal" aria-hidden="true">
+    <div class="factory-reset-panel" role="dialog" aria-labelledby="uk-factory-reset-title">
         <div class="reset-icon"><i class="warning sign icon"></i></div>
-        <h3 id="factoryResetTitle" data-i18n="settings.advanced.clearBtn">清除配置并恢复初始</h3>
+        <h3 id="uk-factory-reset-title" data-i18n="settings.advanced.clearBtn">清除配置并恢复初始</h3>
         <p data-i18n="settings.advanced.clearConfirmDesc">将断开串口、清除本地设置与自动连接记录，并刷新页面。此操作不可撤销。</p>
         <div class="factory-reset-actions">
-            <button type="button" class="ui red button" id="factoryResetConfirmBtn">
+            <button type="button" class="ui red button" id="uk-factory-reset-confirm-btn">
                 <i class="undo icon"></i> <span data-i18n="settings.advanced.clearConfirmAction">确认清除</span>
             </button>
-            <button type="button" class="ui button" id="factoryResetCancelBtn" data-i18n="common.cancel">取消</button>
+            <button type="button" class="ui button" id="uk-factory-reset-cancel-btn" data-i18n="common.cancel">取消</button>
         </div>
     </div>
 </div>
 
 <script>
 
-// Settings Template - defines all available settings with defaults
+
 const SETTINGS_TEMPLATE = {
     enableAudio: true,
     extraGain: 1.0,
@@ -689,7 +375,6 @@ const SETTINGS_TEMPLATE = {
     baudrate: 115200,
     saveToLocalStorage: true,
     imageSharpening: false,
-    blackGreenTheme: true,
     terminalMode: false,
     terminalScaleToFit: false,
     terminalCalibration: null,
@@ -701,11 +386,11 @@ const SETTINGS_TEMPLATE = {
     stackKeyLongPress: 1.0
 };
 
-const SETTINGS_KEY = 'dezkvm_settings';
+const SETTINGS_KEY = 'usb_kvm_settings';
 
-// Register UI initializer
+
 function initalizeUIElements(){
-    $('#relativeMouseSensitivity').slider({
+    $('#uk-relative-mouse-sensitivity').slider({
         min: 0.5,
         max: 2,
         start: 1,
@@ -718,7 +403,7 @@ function initalizeUIElements(){
         }
     });
 
-    $('#extraGainSlider').slider({
+    $('#uk-extra-gain-slider').slider({
         min: 0.5,
         max: 3,
         start: 1,
@@ -731,7 +416,7 @@ function initalizeUIElements(){
         }
     });
 
-    $('#stackKeyLongPressSlider').slider({
+    $('#uk-stack-key-long-press-slider').slider({
         min: 0,
         max: 5,
         start: 1,
@@ -744,11 +429,11 @@ function initalizeUIElements(){
         }
     });
 
-    $('#stackKeyToggleDropdown').dropdown();
+    $('#uk-stack-key-toggle-dropdown').dropdown();
     if (typeof populateCaptureModeDropdown === 'function') {
         populateCaptureModeDropdown();
     }
-    $('#captureModeDropdown').dropdown({
+    $('#uk-capture-mode-dropdown').dropdown({
         onChange: function() {
             if (typeof onCaptureModeChange === 'function') {
                 onCaptureModeChange();
@@ -762,67 +447,66 @@ function initalizeUIElements(){
 initalizeUIElements();
 
 function toggleStackKeysEnabled() {
-    const chk = document.getElementById('chkSettingsStackKeysEnabled');
+    const chk = document.getElementById('uk-chk-settings-stack-keys-enabled');
     const enabled = chk ? chk.checked : true;
     if (typeof setStackKeysEnabled === 'function') {
         setStackKeysEnabled(enabled);
     }
 }
 
-// Stack key toggle dropdown change handler
+
 function onStackKeyToggleChange() {
-    const value = document.getElementById('stackKeyToggleDropdown')?.value;
+    const value = document.getElementById('uk-stack-key-toggle-dropdown')?.value;
     if (value && typeof setStackKeyToggle === 'function') {
         setStackKeyToggle(value);
     }
 }
 
-// Get current settings from UI
+
 function getCurrentSettings() {
     const settings = {};
-    settings.enableAudio = document.getElementById('chkSettingsEnableAudio')?.checked ?? SETTINGS_TEMPLATE.enableAudio;
+    settings.enableAudio = document.getElementById('uk-chk-settings-enable-audio')?.checked ?? SETTINGS_TEMPLATE.enableAudio;
     settings.extraGain = (typeof extraGain !== 'undefined') ? extraGain : SETTINGS_TEMPLATE.extraGain;
-    settings.showLocalCursor = document.getElementById('chkSettingsShowLocalCursor')?.checked ?? SETTINGS_TEMPLATE.showLocalCursor;
-    settings.circleCursor = document.getElementById('chkSettingsCircleCursor')?.checked ?? SETTINGS_TEMPLATE.circleCursor;
-    settings.invertScrollwheel = document.getElementById('chkSettingsInvertScrollwheel')?.checked ?? SETTINGS_TEMPLATE.invertScrollwheel;
-    settings.relativeMouseMode = document.getElementById('chkSettingsRelativeMouseMode')?.checked ?? SETTINGS_TEMPLATE.relativeMouseMode;
-    settings.mouseJiggler = document.getElementById('chkSettingsMouseJiggler')?.checked ?? SETTINGS_TEMPLATE.mouseJiggler;
-    settings.askOnPaste = document.getElementById('chkSettingsAskOnPaste')?.checked ?? SETTINGS_TEMPLATE.askOnPaste;
+    settings.showLocalCursor = document.getElementById('uk-chk-settings-show-local-cursor')?.checked ?? SETTINGS_TEMPLATE.showLocalCursor;
+    settings.circleCursor = document.getElementById('uk-chk-settings-circle-cursor')?.checked ?? SETTINGS_TEMPLATE.circleCursor;
+    settings.invertScrollwheel = document.getElementById('uk-chk-settings-invert-scrollwheel')?.checked ?? SETTINGS_TEMPLATE.invertScrollwheel;
+    settings.relativeMouseMode = document.getElementById('uk-chk-settings-relative-mouse-mode')?.checked ?? SETTINGS_TEMPLATE.relativeMouseMode;
+    settings.mouseJiggler = document.getElementById('uk-chk-settings-mouse-jiggler')?.checked ?? SETTINGS_TEMPLATE.mouseJiggler;
+    settings.askOnPaste = document.getElementById('uk-chk-settings-ask-on-paste')?.checked ?? SETTINGS_TEMPLATE.askOnPaste;
     settings.relativeMouseSensitivity = (typeof relativeMouseSensitivity !== 'undefined') ? relativeMouseSensitivity : SETTINGS_TEMPLATE.relativeMouseSensitivity;
-    settings.imageSharpening = document.getElementById('chkSettingsImageSharpening')?.checked ?? SETTINGS_TEMPLATE.imageSharpening;
-    settings.blackGreenTheme = document.documentElement.classList.contains('theme-black-green');
+    settings.imageSharpening = document.getElementById('uk-chk-settings-image-sharpening')?.checked ?? SETTINGS_TEMPLATE.imageSharpening;
     settings.terminalMode = (typeof kvmTermEnabled !== 'undefined') ? kvmTermEnabled : SETTINGS_TEMPLATE.terminalMode;
     settings.terminalScaleToFit = (typeof getKvmTermScaleToFit === 'function') ? getKvmTermScaleToFit() : SETTINGS_TEMPLATE.terminalScaleToFit;
     settings.terminalCalibration = (typeof getKvmTermCalibration === 'function') ? getKvmTermCalibration() : SETTINGS_TEMPLATE.terminalCalibration;
-    // Read from the variable, not the dropdown - the dropdown may hold an unconfirmed pick
+    
     settings.videoDeviceOverride = (typeof getVideoDeviceOverride === 'function') ? getVideoDeviceOverride() : SETTINGS_TEMPLATE.videoDeviceOverride;
     if (typeof getCaptureResolutionOverride === 'function' && typeof getCaptureFrameRateOverride === 'function') {
         settings.captureResolution = getCaptureResolutionOverride();
         settings.captureFrameRate = getCaptureFrameRateOverride();
     } else {
         const parsed = (typeof parseCaptureModeValue === 'function')
-            ? parseCaptureModeValue(document.getElementById('captureModeDropdown')?.value)
+            ? parseCaptureModeValue(document.getElementById('uk-capture-mode-dropdown')?.value)
             : null;
         settings.captureResolution = parsed?.res ?? SETTINGS_TEMPLATE.captureResolution;
         settings.captureFrameRate = parsed?.fps ?? SETTINGS_TEMPLATE.captureFrameRate;
     }
-    settings.stackKeysEnabled = document.getElementById('chkSettingsStackKeysEnabled')?.checked ?? SETTINGS_TEMPLATE.stackKeysEnabled;
+    settings.stackKeysEnabled = document.getElementById('uk-chk-settings-stack-keys-enabled')?.checked ?? SETTINGS_TEMPLATE.stackKeysEnabled;
     settings.stackKeyToggle = (typeof stackKeyToggleCode !== 'undefined') ? stackKeyToggleCode : SETTINGS_TEMPLATE.stackKeyToggle;
     settings.stackKeyLongPress = (typeof stackKeyLongPressMs !== 'undefined') ? (stackKeyLongPressMs / 1000) : SETTINGS_TEMPLATE.stackKeyLongPress;
 
-    // Get selected baudrate
+    
     const baudrateRadio = document.querySelector('input[name="baudrate"]:checked');
     settings.baudrate = baudrateRadio ? parseInt(baudrateRadio.value) : SETTINGS_TEMPLATE.baudrate;
     
     settings.ctrlCmdSwap = (typeof ctrlCmdSwapEnabled !== 'undefined') ? ctrlCmdSwapEnabled : SETTINGS_TEMPLATE.ctrlCmdSwap;
-    settings.saveToLocalStorage = document.getElementById('chkSettingsSaveSettings')?.checked ?? SETTINGS_TEMPLATE.saveToLocalStorage;
+    settings.saveToLocalStorage = document.getElementById('uk-chk-settings-save-settings')?.checked ?? SETTINGS_TEMPLATE.saveToLocalStorage;
     
     return settings;
 }
 
-// Save settings to localStorage
+
 function saveSettingsToLocalStorage() {
-    const saveEnabled = document.getElementById('chkSettingsSaveSettings')?.checked ?? true;
+    const saveEnabled = document.getElementById('uk-chk-settings-save-settings')?.checked ?? true;
     if (!saveEnabled) return;
     
     try {
@@ -834,7 +518,7 @@ function saveSettingsToLocalStorage() {
     }
 }
 
-// Load settings from localStorage using template-based merge
+
 function loadSettingsFromLocalStorage() {
     try {
         const savedData = localStorage.getItem(SETTINGS_KEY);
@@ -842,7 +526,7 @@ function loadSettingsFromLocalStorage() {
         
         const parsedData = JSON.parse(savedData);
         
-        // Merge saved data into template (preserves defaults for missing keys)
+        
         const settings = { ...SETTINGS_TEMPLATE };
         for (const key in SETTINGS_TEMPLATE) {
             if (parsedData.hasOwnProperty(key)) {
@@ -858,16 +542,16 @@ function loadSettingsFromLocalStorage() {
     }
 }
 
-// Apply settings to UI
+
 function applySettingsToUI(settings) {
     if (!settings) return;
     
-    // Apply audio setting
-    const audioChk = document.getElementById('chkSettingsEnableAudio');
+    
+    const audioChk = document.getElementById('uk-chk-settings-enable-audio');
     if (audioChk && settings.hasOwnProperty('enableAudio')) {
         audioChk.checked = settings.enableAudio;
-        $('#enableAudioCheckbox').checkbox(settings.enableAudio ? 'check' : 'uncheck');
-        // Apply to audio context without showing toast
+        $('#uk-enable-audio-checkbox').checkbox(settings.enableAudio ? 'check' : 'uncheck');
+        
         if (typeof audioEnabled !== 'undefined') {
             audioEnabled = settings.enableAudio;
             if (window.kvmAudioContext) {
@@ -877,30 +561,30 @@ function applySettingsToUI(settings) {
         }
     }
 
-    // Apply extra gain
+    
     if (settings.hasOwnProperty('extraGain')) {
         if (typeof setExtraGain === 'function') {
             setExtraGain(settings.extraGain);
         }
-        $('#extraGainSlider').slider('set value', settings.extraGain);
+        $('#uk-extra-gain-slider').slider('set value', settings.extraGain);
     }
 
-    // Apply show local cursor
-    const cursorChk = document.getElementById('chkSettingsShowLocalCursor');
+    
+    const cursorChk = document.getElementById('uk-chk-settings-show-local-cursor');
     if (cursorChk && settings.hasOwnProperty('showLocalCursor')) {
         cursorChk.checked = settings.showLocalCursor;
-        $('#showLocalCursorCheckbox').checkbox(settings.showLocalCursor ? 'check' : 'uncheck');
+        $('#uk-show-local-cursor-checkbox').checkbox(settings.showLocalCursor ? 'check' : 'uncheck');
         if (typeof showLocalCursor !== 'undefined') {
             showLocalCursor = settings.showLocalCursor;
         }
     }
 
-    // Apply circle cursor
-    const circleCursorChk = document.getElementById('chkSettingsCircleCursor');
+    
+    const circleCursorChk = document.getElementById('uk-chk-settings-circle-cursor');
     if (circleCursorChk) {
         const circleEnabled = settings.hasOwnProperty('circleCursor') ? settings.circleCursor : true;
         circleCursorChk.checked = circleEnabled;
-        $('#circleCursorCheckbox').checkbox(circleEnabled ? 'check' : 'uncheck');
+        $('#uk-circle-cursor-checkbox').checkbox(circleEnabled ? 'check' : 'uncheck');
         if (typeof circleCursorEnabled !== 'undefined') {
             circleCursorEnabled = circleEnabled;
         }
@@ -909,56 +593,56 @@ function applySettingsToUI(settings) {
         applyLocalCursorStyle();
     }
     
-    // Apply invert scrollwheel
-    const scrollChk = document.getElementById('chkSettingsInvertScrollwheel');
+    
+    const scrollChk = document.getElementById('uk-chk-settings-invert-scrollwheel');
     if (scrollChk && settings.hasOwnProperty('invertScrollwheel')) {
         scrollChk.checked = settings.invertScrollwheel;
-        $('#invertScrollwheelCheckbox').checkbox(settings.invertScrollwheel ? 'check' : 'uncheck');
+        $('#uk-invert-scrollwheel-checkbox').checkbox(settings.invertScrollwheel ? 'check' : 'uncheck');
         if (typeof invertScrollEnabled !== 'undefined') {
             invertScrollEnabled = settings.invertScrollwheel;
         }
     }
     
-    // Apply relative mouse mode
-    const mouseChk = document.getElementById('chkSettingsRelativeMouseMode');
+    
+    const mouseChk = document.getElementById('uk-chk-settings-relative-mouse-mode');
     if (mouseChk && settings.hasOwnProperty('relativeMouseMode')) {
         mouseChk.checked = settings.relativeMouseMode;
-        $('#relativeMouseModeCheckbox').checkbox(settings.relativeMouseMode ? 'check' : 'uncheck');
+        $('#uk-relative-mouse-mode-checkbox').checkbox(settings.relativeMouseMode ? 'check' : 'uncheck');
         if (typeof relativeMouseEnabled !== 'undefined' && typeof controller !== 'undefined') {
             relativeMouseEnabled = settings.relativeMouseMode;
             controller.Config.AbsoluteMode = !relativeMouseEnabled;
         }
     }
     
-    // Apply relative mouse sensitivity
-    if (settings.hasOwnProperty('relativeMouseSensitivity')) {
+    
+    if (settings.hasOwnProperty('uk-relative-mouse-sensitivity')) {
         if (typeof relativeMouseSensitivity !== 'undefined') {
             relativeMouseSensitivity = settings.relativeMouseSensitivity;
         }
-        $('#relativeMouseSensitivity').slider('set value', settings.relativeMouseSensitivity);
+        $('#uk-relative-mouse-sensitivity').slider('set value', settings.relativeMouseSensitivity);
     }
     
-    // Apply mouse jiggler
-    const jigglerChk = document.getElementById('chkSettingsMouseJiggler');
+    
+    const jigglerChk = document.getElementById('uk-chk-settings-mouse-jiggler');
     if (jigglerChk && settings.hasOwnProperty('mouseJiggler')) {
         jigglerChk.checked = settings.mouseJiggler;
-        $('#mouseJigglerCheckbox').checkbox(settings.mouseJiggler ? 'check' : 'uncheck');
+        $('#uk-mouse-jiggler-checkbox').checkbox(settings.mouseJiggler ? 'check' : 'uncheck');
         if (typeof window.setMouseJigglerEnabled === 'function') {
             window.setMouseJigglerEnabled(settings.mouseJiggler);
         }
     }
     
-    // Apply ask on paste
-    const pasteChk = document.getElementById('chkSettingsAskOnPaste');
+    
+    const pasteChk = document.getElementById('uk-chk-settings-ask-on-paste');
     if (pasteChk && settings.hasOwnProperty('askOnPaste')) {
         pasteChk.checked = settings.askOnPaste;
-        $('#askOnPasteCheckbox').checkbox(settings.askOnPaste ? 'check' : 'uncheck');
+        $('#uk-ask-on-paste-checkbox').checkbox(settings.askOnPaste ? 'check' : 'uncheck');
         if (typeof askOnPasteEnabled !== 'undefined') {
             askOnPasteEnabled = settings.askOnPaste;
         }
     }
     
-    // Apply baudrate
+    
     if (settings.hasOwnProperty('baudrate')) {
         const baudrateRadio = document.querySelector(`input[name="baudrate"][value="${settings.baudrate}"]`);
         if (baudrateRadio) {
@@ -966,10 +650,10 @@ function applySettingsToUI(settings) {
         }
     }
     
-    // Apply CTRL ↔ CMD swap
+    
     if (settings.hasOwnProperty('ctrlCmdSwap') && typeof ctrlCmdSwapEnabled !== 'undefined') {
         ctrlCmdSwapEnabled = settings.ctrlCmdSwap;
-        const swapBtn = document.getElementById('btnCtrlCmdSwap');
+        const swapBtn = document.getElementById('uk-btn-ctrl-cmd-swap');
         if (swapBtn) {
             if (ctrlCmdSwapEnabled) {
                 swapBtn.classList.remove('grey');
@@ -981,18 +665,18 @@ function applySettingsToUI(settings) {
         }
     }
     
-    // Apply saveToLocalStorage setting
-    const saveChk = document.getElementById('chkSettingsSaveSettings');
+    
+    const saveChk = document.getElementById('uk-chk-settings-save-settings');
     if (saveChk && settings.hasOwnProperty('saveToLocalStorage')) {
         saveChk.checked = settings.saveToLocalStorage;
-        $('#saveSettingsCheckbox').checkbox(settings.saveToLocalStorage ? 'check' : 'uncheck');
+        $('#uk-save-settings-checkbox').checkbox(settings.saveToLocalStorage ? 'check' : 'uncheck');
     }
 
-    // Apply image sharpening
-    const sharpenChk = document.getElementById('chkSettingsImageSharpening');
+    
+    const sharpenChk = document.getElementById('uk-chk-settings-image-sharpening');
     if (sharpenChk && settings.hasOwnProperty('imageSharpening')) {
         sharpenChk.checked = settings.imageSharpening;
-        $('#imageSharpeningCheckbox').checkbox(settings.imageSharpening ? 'check' : 'uncheck');
+        $('#uk-image-sharpening-checkbox').checkbox(settings.imageSharpening ? 'check' : 'uncheck');
         if (typeof imageSharpeningEnabled !== 'undefined') {
             imageSharpeningEnabled = settings.imageSharpening;
             if (settings.imageSharpening) {
@@ -1003,17 +687,7 @@ function applySettingsToUI(settings) {
         }
     }
 
-    // Apply black-green theme
-    if (settings.hasOwnProperty('blackGreenTheme') && typeof applyBlackGreenTheme === 'function') {
-        applyBlackGreenTheme(!!settings.blackGreenTheme, false);
-        const themeChk = document.getElementById('chkSettingsBlackGreenTheme');
-        if (themeChk) {
-            themeChk.checked = !!settings.blackGreenTheme;
-            $('#blackGreenThemeCheckbox').checkbox(settings.blackGreenTheme ? 'check' : 'uncheck');
-        }
-    }
-
-    // Apply terminal mode (after image sharpening: enabling it turns sharpening off)
+    
     if (settings.hasOwnProperty('terminalCalibration') && typeof setKvmTermCalibration === 'function') {
         setKvmTermCalibration(settings.terminalCalibration);
     }
@@ -1024,8 +698,8 @@ function applySettingsToUI(settings) {
         setKvmTermEnabled(settings.terminalMode, true);
     }
 
-    // Apply video input device override. startStream() already picked this up straight
-    // from storage on boot, so this only needs to bring the variable and the UI in line.
+    
+    
     if (settings.hasOwnProperty('videoDeviceOverride')) {
         if (typeof setVideoDeviceOverride === 'function') {
             setVideoDeviceOverride(settings.videoDeviceOverride);
@@ -1035,7 +709,7 @@ function applySettingsToUI(settings) {
         }
     }
 
-    // Restore capture mode without restarting; the first stream already read storage.
+    
     if (typeof captureModeUiSilent !== 'undefined') captureModeUiSilent = true;
     if (settings.hasOwnProperty('captureResolution') && typeof setCaptureResolutionOverride === 'function') {
         setCaptureResolutionOverride(settings.captureResolution);
@@ -1051,36 +725,36 @@ function applySettingsToUI(settings) {
     }
     if (typeof captureModeUiSilent !== 'undefined') captureModeUiSilent = false;
 
-    // Apply stacked keys enabled
-    const stackChk = document.getElementById('chkSettingsStackKeysEnabled');
+    
+    const stackChk = document.getElementById('uk-chk-settings-stack-keys-enabled');
     if (stackChk && settings.hasOwnProperty('stackKeysEnabled')) {
         stackChk.checked = settings.stackKeysEnabled;
-        $('#stackKeysEnabledCheckbox').checkbox(settings.stackKeysEnabled ? 'check' : 'uncheck');
+        $('#uk-stack-keys-enabled-checkbox').checkbox(settings.stackKeysEnabled ? 'check' : 'uncheck');
         if (typeof setStackKeysEnabled === 'function') {
             setStackKeysEnabled(settings.stackKeysEnabled);
         }
     }
 
-    // Apply stack key toggle
+    
     if (settings.hasOwnProperty('stackKeyToggle')) {
         if (typeof setStackKeyToggle === 'function') {
             setStackKeyToggle(settings.stackKeyToggle);
         }
-        $('#stackKeyToggleDropdown').dropdown('set selected', settings.stackKeyToggle);
+        $('#uk-stack-key-toggle-dropdown').dropdown('set selected', settings.stackKeyToggle);
     }
 
-    // Apply stack key long press duration
+    
     if (settings.hasOwnProperty('stackKeyLongPress')) {
         if (typeof setStackKeyLongPress === 'function') {
             setStackKeyLongPress(settings.stackKeyLongPress);
         }
-        $('#stackKeyLongPressSlider').slider('set value', settings.stackKeyLongPress);
+        $('#uk-stack-key-long-press-slider').slider('set value', settings.stackKeyLongPress);
     }
 
     console.log('Settings applied to UI');
 }
 
-// Clear settings from localStorage
+
 function clearSettingsFromLocalStorage() {
     try {
         localStorage.removeItem(SETTINGS_KEY);
@@ -1095,28 +769,28 @@ function clearSettingsFromLocalStorage() {
 }
 
 function showFactoryResetConfirm() {
-    const modal = document.getElementById('factoryResetModal');
+    const modal = document.getElementById('uk-factory-reset-modal');
     if (!modal) return;
     modal.classList.add('visible');
     modal.setAttribute('aria-hidden', 'false');
 }
 
 function hideFactoryResetConfirm() {
-    const modal = document.getElementById('factoryResetModal');
+    const modal = document.getElementById('uk-factory-reset-modal');
     if (!modal) return;
     modal.classList.remove('visible');
     modal.setAttribute('aria-hidden', 'true');
 }
 
-// Wipe all DezKVM local data and reload to factory defaults
+
 async function factoryResetSettings() {
     hideFactoryResetConfirm();
 
     try {
         if (typeof disconnectSerialPort === 'function') {
             await disconnectSerialPort({ clearSaved: true });
-            const btn = document.getElementById('selectSerialPort');
-            const icon = document.querySelector('#selectSerialPort i');
+            const btn = document.getElementById('uk-select-serial-port');
+            const icon = document.querySelector('#uk-select-serial-port i');
             if (btn) btn.classList.remove('negative');
             if (icon) icon.className = 'keyboard icon';
         }
@@ -1126,8 +800,8 @@ async function factoryResetSettings() {
 
     try {
         localStorage.removeItem(SETTINGS_KEY);
-        localStorage.removeItem('dezkvm_last_serial_port');
-        localStorage.removeItem('dezkvm_skip_connect_prompt');
+        localStorage.removeItem('usb_kvm_last_serial_port');
+        localStorage.removeItem('usb_kvm_skip_connect_prompt');
     } catch (e) {
         console.error('Failed to clear localStorage during factory reset:', e);
         $('body').toast({
@@ -1145,9 +819,9 @@ async function factoryResetSettings() {
 }
 
 (function setupFactoryResetModal() {
-    const modal = document.getElementById('factoryResetModal');
-    const confirmBtn = document.getElementById('factoryResetConfirmBtn');
-    const cancelBtn = document.getElementById('factoryResetCancelBtn');
+    const modal = document.getElementById('uk-factory-reset-modal');
+    const confirmBtn = document.getElementById('uk-factory-reset-confirm-btn');
+    const cancelBtn = document.getElementById('uk-factory-reset-cancel-btn');
     if (confirmBtn) confirmBtn.addEventListener('click', () => { factoryResetSettings(); });
     if (cancelBtn) cancelBtn.addEventListener('click', hideFactoryResetConfirm);
     if (modal) {
@@ -1157,31 +831,31 @@ async function factoryResetSettings() {
     }
 })();
 
-// Toggle save settings to localStorage
+
 function toggleSaveSettings() {
-    const chk = document.getElementById('chkSettingsSaveSettings');
+    const chk = document.getElementById('uk-chk-settings-save-settings');
     const enabled = chk ? chk.checked : true;
     
     if (enabled) {
-        // Save current settings immediately
+        
         saveSettingsToLocalStorage();
         $('body').toast({ 
             message: '<i class="save icon"></i> ' + I18N.t('settings.storage.enabledToast'),
             class: 'success'
         });
     } else {
-        // Clear existing settings
+        
         clearSettingsFromLocalStorage();
     }
 }
 
-// Auto-save settings when any element with 'auto-save-setting' class changes
+
 function setupAutoSave() {
-    // Add change listener to all auto-save elements
+    
     const autoSaveElements = document.querySelectorAll('.auto-save-setting');
     autoSaveElements.forEach(element => {
         element.addEventListener('change', () => {
-            // Small delay to ensure the toggle function completes first
+            
             setTimeout(saveSettingsToLocalStorage, 50);
         });
     });
@@ -1189,24 +863,23 @@ function setupAutoSave() {
     console.log(`Auto-save enabled for ${autoSaveElements.length} settings`);
 }
 
-/* Initialize Fomantic UI checkboxes */
+
 if(typeof $ !== 'undefined' && $.fn.checkbox){
-    $('#showLocalCursorCheckbox').checkbox();
-    $('#circleCursorCheckbox').checkbox();
-    $('#enableAudioCheckbox').checkbox();
-    $('#invertScrollwheelCheckbox').checkbox();
-    $('#relativeMouseModeCheckbox').checkbox();
-    $('#mouseJigglerCheckbox').checkbox();
-    $('#askOnPasteCheckbox').checkbox();
-    $('#saveSettingsCheckbox').checkbox();
-    $('#imageSharpeningCheckbox').checkbox();
-    $('#blackGreenThemeCheckbox').checkbox();
-    $('#terminalModeCheckbox').checkbox();
-    $('#terminalScaleToFitCheckbox').checkbox();
-    $('#stackKeysEnabledCheckbox').checkbox();
+    $('#uk-show-local-cursor-checkbox').checkbox();
+    $('#uk-circle-cursor-checkbox').checkbox();
+    $('#uk-enable-audio-checkbox').checkbox();
+    $('#uk-invert-scrollwheel-checkbox').checkbox();
+    $('#uk-relative-mouse-mode-checkbox').checkbox();
+    $('#uk-mouse-jiggler-checkbox').checkbox();
+    $('#uk-ask-on-paste-checkbox').checkbox();
+    $('#uk-save-settings-checkbox').checkbox();
+    $('#uk-image-sharpening-checkbox').checkbox();
+    $('#uk-terminal-mode-checkbox').checkbox();
+    $('#uk-terminal-scale-to-fit-checkbox').checkbox();
+    $('#uk-stack-keys-enabled-checkbox').checkbox();
 }
 
-/* Tab switching */
+
 $(".settings-category-menu .item").on("click", function(){
     $(".settings-category-menu .item").removeClass("active");
     $(this).addClass("active");
@@ -1215,27 +888,27 @@ $(".settings-category-menu .item").on("click", function(){
     $(".settings-tab-content[data-tab='" + tab + "']").addClass("active");
 });
 
-/* Show the current terminal calibration */
+
 if(typeof updateKvmTermCalibrationStatus === 'function'){
     updateKvmTermCalibrationStatus();
 }
 
-/* Populate capture properties table on load */
+
 if(typeof updateCapturePropertiesTable === 'function'){
     updateCapturePropertiesTable();
 }
 
-/* Baudrate change handler is bound by index.html once settings.html is loaded
-   (single owner, so the change listener is never registered twice). */
 
-/* Load saved settings on page load */
+
+
+
 setTimeout(() => {
     const savedSettings = loadSettingsFromLocalStorage();
     if (savedSettings && savedSettings.saveToLocalStorage) {
         applySettingsToUI(savedSettings);
     }
     
-    // Setup auto-save for all settings
+    
     setupAutoSave();
 }, 100);
 

@@ -1,16 +1,17 @@
+<!-- Floating on-screen keyboard. Dragged by the title bar; keys emit JS keycodes. -->
 <div class="keyboard-drag-bar">
-    <div style="color: #ccc; font-size: 12px;" data-i18n="kbd.hint">屏幕键盘（拖动标题栏移动）</div>
+    <div class="keyboard-title" data-i18n="kbd.hint">屏幕键盘（拖动标题栏移动）</div>
     <div class="keyboard-controls">
-        <button id="btnToggleHoldMode" class="ui mini compact button" title="按住模式：关" data-i18n-attr="title:kbd.holdTitleOff">
+        <button id="uk-btn-toggle-hold-mode" class="ui mini compact button" title="按住模式：关" data-i18n-attr="title:kbd.holdTitleOff">
             <i class="long arrow alternate down icon"></i> <span data-i18n="kbd.hold">按住</span>
         </button>
-        <button id="btnCloseKeyboard" class="ui mini compact icon button" title="关闭" data-i18n-attr="title:common.close">
+        <button id="uk-btn-close-keyboard" class="ui mini compact icon button" title="关闭" data-i18n-attr="title:common.close">
             <i class="times icon"></i>
         </button>
     </div>
 </div>
 
-<!-- Number Row -->
+
 <div class="keyboard-row">
     <div class="key" data-key="27"><span class="key-label">Esc</span></div>
     <div class="key" data-key="112"><span class="key-label">F1</span></div>
@@ -28,7 +29,7 @@
     <div class="key" data-key="46"><span class="key-label">Del</span></div>
 </div>
 
-<!-- Row 1 -->
+
 <div class="keyboard-row">
     <div class="key" data-key="192"><span class="key-label">`</span><span class="key-sublabel">~</span></div>
     <div class="key" data-key="49"><span class="key-label">1</span><span class="key-sublabel">!</span></div>
@@ -37,7 +38,7 @@
     <div class="key" data-key="52"><span class="key-label">4</span><span class="key-sublabel">$</span></div>
     <div class="key" data-key="53"><span class="key-label">5</span><span class="key-sublabel">%</span></div>
     <div class="key" data-key="54"><span class="key-label">6</span><span class="key-sublabel">^</span></div>
-    <div class="key" data-key="55"><span class="key-label">7</span><span class="key-sublabel">&</span></div>
+    <div class="key" data-key="55"><span class="key-label">7</span><span class="key-sublabel">&amp;</span></div>
     <div class="key" data-key="56"><span class="key-label">8</span><span class="key-sublabel">*</span></div>
     <div class="key" data-key="57"><span class="key-label">9</span><span class="key-sublabel">(</span></div>
     <div class="key" data-key="48"><span class="key-label">0</span><span class="key-sublabel">)</span></div>
@@ -46,7 +47,7 @@
     <div class="key wide" data-key="8"><span class="key-label">Backspace</span></div>
 </div>
 
-<!-- Row 2 -->
+
 <div class="keyboard-row">
     <div class="key wide" data-key="9"><span class="key-label">Tab</span></div>
     <div class="key" data-key="81"><span class="key-label">Q</span></div>
@@ -64,7 +65,7 @@
     <div class="key wide" data-key="220"><span class="key-label">\</span><span class="key-sublabel">|</span></div>
 </div>
 
-<!-- Row 3 -->
+
 <div class="keyboard-row">
     <div class="key wider modifier-key key-caps" data-key="20"><span class="key-label">Caps</span></div>
     <div class="key" data-key="65"><span class="key-label">A</span></div>
@@ -81,7 +82,7 @@
     <div class="key wider" data-key="13"><span class="key-label">Enter</span></div>
 </div>
 
-<!-- Row 4 -->
+
 <div class="keyboard-row">
     <div class="key wider modifier-key key-shift-left" data-key="16"><span class="key-label">Shift</span></div>
     <div class="key" data-key="90"><span class="key-label">Z</span></div>
@@ -91,13 +92,13 @@
     <div class="key" data-key="66"><span class="key-label">B</span></div>
     <div class="key" data-key="78"><span class="key-label">N</span></div>
     <div class="key" data-key="77"><span class="key-label">M</span></div>
-    <div class="key" data-key="188"><span class="key-label">,</span><span class="key-sublabel"><</span></div>
-    <div class="key" data-key="190"><span class="key-label">.</span><span class="key-sublabel">></span></div>
+    <div class="key" data-key="188"><span class="key-label">,</span><span class="key-sublabel">&lt;</span></div>
+    <div class="key" data-key="190"><span class="key-label">.</span><span class="key-sublabel">&gt;</span></div>
     <div class="key" data-key="191"><span class="key-label">/</span><span class="key-sublabel">?</span></div>
     <div class="key wider modifier-key key-shift-right" data-key="16"><span class="key-label">Shift</span></div>
 </div>
 
-<!-- Row 5 -->
+
 <div class="keyboard-row">
     <div class="key modifier-key key-ctrl-left" data-key="17"><span class="key-label">Ctrl</span></div>
     <div class="key modifier-key" data-key="91"><span class="key-label">Win</span></div>

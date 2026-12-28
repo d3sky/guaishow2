@@ -1,188 +1,54 @@
-<!-- Loaded via $.load() into #screenRecorder -->
-<style>
-/*  Draggable control panel  */
-#srPanel {
-    position: fixed;
-    top: 70px;
-    right: 20px;
-    width: 272px;
-    background: rgba(26, 26, 26, 0.96);
-    border-radius: 8px;
-    z-index: 1500;
-    display: none;
-    flex-direction: column;
-    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
-    color: #eee;
-    font-size: 13px;
-    user-select: none;
-}
+<!-- Screen recorder, loaded into #uk-screen-recorder -->
 
-.sr-drag-bar {
-    background: rgba(80, 80, 80, 0.6);
-    padding: 7px 10px;
-    border-radius: 8px 8px 0 0;
-    cursor: move;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.sr-drag-title { color: #ccc; font-size: 12px; }
-
-.sr-body { padding: 12px; }
-
-/* Timer / size row – hidden when idle */
-.sr-info-row {
-    display: none;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-    padding: 6px 8px;
-    background: rgba(0, 0, 0, 0.35);
-    border-radius: 5px;
-    font-family: monospace;
-}
-.sr-timer { color: #ff5555; font-weight: bold; font-size: 14px; }
-.sr-bytes { color: #aaa; font-size: 12px; }
-
-/* Mode badge (full-video / area) */
-.sr-mode-badge {
-    font-size: 11px;
-    color: #888;
-    margin-bottom: 8px;
-    display: none;
-}
-
-/* 2-column button grid */
-.sr-btn-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-}
-.sr-btn-grid .ui.button {
-    padding: 8px 4px;
-    font-size: 11.5px;
-    margin: 0;
-}
-
-.sr-proc {
-    margin-top: 8px;
-    text-align: center;
-    font-size: 11px;
-    color: #aaa;
-    display: none;
-}
-
-/*  Area-selection overlay  */
-#srAreaOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 2500;
-    display: none;
-    cursor: default;
-}
-
-/* Selection box */
-#srSelBox {
-    position: absolute;
-    border: 2px solid #44aaff;
-    cursor: move;
-    box-sizing: border-box;
-}
-
-/* 8 resize handles */
-.sr-handle {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: #fff;
-    border: 2px solid #44aaff;
-    border-radius: 2px;
-    box-sizing: border-box;
-    z-index: 1;
-}
-.sr-handle[data-h="nw"] { top:0;   left:0;   transform:translate(-50%,-50%); cursor:nw-resize; }
-.sr-handle[data-h="n"]  { top:0;   left:50%; transform:translate(-50%,-50%); cursor:n-resize;  }
-.sr-handle[data-h="ne"] { top:0;   right:0;  transform:translate(50%,-50%);  cursor:ne-resize; }
-.sr-handle[data-h="e"]  { top:50%; right:0;  transform:translate(50%,-50%);  cursor:e-resize;  }
-.sr-handle[data-h="se"] { bottom:0; right:0; transform:translate(50%,50%);   cursor:se-resize; }
-.sr-handle[data-h="s"]  { bottom:0; left:50%;transform:translate(-50%,50%);  cursor:s-resize;  }
-.sr-handle[data-h="sw"] { bottom:0; left:0;  transform:translate(-50%,50%);  cursor:sw-resize; }
-.sr-handle[data-h="w"]  { top:50%; left:0;   transform:translate(-50%,-50%); cursor:w-resize;  }
-
-/* Floating toolbar (confirm / cancel) */
-#srAreaToolbar {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 12px;
-    background: rgba(26, 26, 26, 0.94);
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-    white-space: nowrap;
-    z-index: 2;
-}
-#srAreaSizeLabel {
-    font-size: 11px;
-    color: #aaa;
-    font-family: monospace;
-    margin-right: 2px;
-}
-</style>
-
-<!--  Control panel  -->
-<div id="srPanel">
-    <div class="sr-drag-bar" id="srDragBar">
+<div id="uk-sr-panel">
+    <div class="sr-drag-bar" id="uk-sr-drag-bar">
         <span class="sr-drag-title"><i class="video camera icon"></i> <span data-i18n="sr.title">录屏</span></span>
-        <button class="ui mini compact icon button"
+        <button class="ui mini compact icon button sr-close-btn"
                 onclick="toggleScreenRecorder()"
-                style="padding:4px 6px;margin:0;"
                 title="关闭" data-i18n-attr="title:common.close">
             <i class="times icon"></i>
         </button>
     </div>
     <div class="sr-body">
-        <!-- Timer / accumulated size -->
-        <div class="sr-info-row" id="srInfoRow">
-            <span class="sr-timer" id="srTimerVal">00:00:00</span>
-            <span class="sr-bytes" id="srBytesVal">~0 KB</span>
+        
+        <div class="sr-info-row" id="uk-sr-info-row">
+            <span class="sr-timer" id="uk-sr-timer-val">00:00:00</span>
+            <span class="sr-bytes" id="uk-sr-bytes-val">~0 KB</span>
         </div>
 
-        <!-- Active-recording mode badge -->
-        <div class="sr-mode-badge" id="srModeBadge"></div>
+        
+        <div class="sr-mode-badge" id="uk-sr-mode-badge"></div>
 
-        <!-- Action buttons -->
+        
         <div class="sr-btn-grid">
-            <button id="srBtnStart" class="ui mini green  button" onclick="srStartFull()">
+            <button id="uk-sr-btn-start" class="ui mini green  button" onclick="srStartFull()">
                 <i class="circle icon"></i> <span data-i18n="sr.record">录制</span>
             </button>
-            <button id="srBtnArea"  class="ui mini teal   button" onclick="srStartArea()">
+            <button id="uk-sr-btn-area"  class="ui mini teal   button" onclick="srStartArea()">
                 <i class="crop icon"></i> <span data-i18n="sr.area">选择区域</span>
             </button>
-            <button id="srBtnStop"  class="ui mini red    button disabled" onclick="srStop()" disabled>
+            <button id="uk-sr-btn-stop"  class="ui mini red    button disabled" onclick="srStop()" disabled>
                 <i class="stop icon"></i> <span data-i18n="sr.stop">停止</span>
             </button>
-            <button id="srBtnSave"  class="ui mini blue   button disabled" onclick="srSave()" disabled>
+            <button id="uk-sr-btn-save"  class="ui mini blue   button disabled" onclick="srSave()" disabled>
                 <i class="download icon"></i> <span data-i18n="sr.save">保存</span>
             </button>
         </div>
 
-        <!-- Processing spinner (shown between Stop and blob-ready) -->
-        <div class="sr-proc" id="srProcRow">
+        
+        <div class="sr-proc" id="uk-sr-proc-row">
             <i class="spinner loading icon"></i> <span data-i18n="sr.processing">正在处理录像…</span>
         </div>
     </div>
 </div>
 
-<!--  Area-selection overlay  -->
-<div id="srAreaOverlay">
-    <!-- SVG dim layer (hole cut for the selection) -->
-    <svg id="srDimSvg"
-         style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></svg>
 
-    <!-- The adjustable selection rectangle -->
-    <div id="srSelBox">
+<div id="uk-sr-area-overlay">
+    
+    <svg id="uk-sr-dim-svg"></svg>
+
+    
+    <div id="uk-sr-sel-box">
         <div class="sr-handle" data-h="nw"></div>
         <div class="sr-handle" data-h="n"></div>
         <div class="sr-handle" data-h="ne"></div>
@@ -193,9 +59,9 @@
         <div class="sr-handle" data-h="w"></div>
     </div>
 
-    <!-- Toolbar pinned near the selection box -->
-    <div id="srAreaToolbar">
-        <span id="srAreaSizeLabel">0 × 0 px</span>
+    
+    <div id="uk-sr-area-toolbar">
+        <span id="uk-sr-area-size-label">0 × 0 px</span>
         <button class="ui mini green button" onclick="srConfirmArea()">
             <i class="check icon"></i> <span data-i18n="sr.recordThisArea">录制此区域</span>
         </button>
@@ -206,21 +72,21 @@
 </div>
 
 <script>
-/* ════════════════════════════════════════════════════════════════════════════
-   Screen Recorder
-   ════════════════════════════════════════════════════════════════════════════
 
-   Full-video mode  : captures the <video> element via video.captureStream().
-   Area mode        : draws the selected sub-region onto a hidden <canvas> each
-                      frame (requestAnimationFrame), then records that canvas
-                      via canvas.captureStream(30).
 
-   Sharpening note  : if the sharpening canvas (#sharpenCanvas) is active its
-                      content is used as the source for full-video recordings so
-                      the recorded video reflects what the user sees on screen.
-*/
 
-/*  State  */
+
+
+
+
+
+
+
+
+
+
+
+
 let srRecording      = false;
 let srMediaRecorder  = null;
 let srChunks         = [];
@@ -229,21 +95,21 @@ let srTimerIv        = null;
 let srStartMs        = 0;
 let srAccumBytes     = 0;
 let srCanvasRafId    = null;
-let srSelCoords      = null;   /* { x, y, w, h } in viewport px */
+let srSelCoords      = null;   
 let srMimeType       = 'video/webm';
 let srResizeWatcher  = null;
 
-/* Panel drag */
+
 let srDragActive = false;
 let srDragOff    = { x: 0, y: 0 };
 
-/* Area-selector drag */
-let srSelDrag = null;  /* { type:'move'|'resize', hnd, sx, sy, ss:{x,y,w,h} } */
+
+let srSelDrag = null;  
 
 const SR_MIN_W = 120;
 const SR_MIN_H =  80;
 
-/*  Detect best MIME type  */
+
 (function () {
     const candidates = [
         'video/webm;codecs=vp9,opus',
@@ -258,14 +124,14 @@ const SR_MIN_H =  80;
     }
 })();
 
-/*  Helpers  */
 
-/**
- * Returns the actual video-content rect in viewport px,
- * accounting for letterboxing / pillarboxing.
- */
+
+
+
+
+
 function srVideoRect() {
-    const v = document.getElementById('video');
+    const v = document.getElementById('uk-video');
     if (!v) return null;
     const r  = v.getBoundingClientRect();
     const ar = (v.videoWidth && v.videoHeight) ? v.videoWidth / v.videoHeight : 16 / 9;
@@ -297,26 +163,26 @@ function srBtnState(id, enabled) {
     el.classList.toggle('disabled', !enabled);
 }
 
-/*  UI state machine  */
-/* states: 'idle' | 'recording' | 'processing' | 'done' */
-function srUI(state) {
-    srBtnState('srBtnStart', state === 'idle'      || state === 'done');
-    srBtnState('srBtnArea',  state === 'idle'      || state === 'done');
-    srBtnState('srBtnStop',  state === 'recording');
-    srBtnState('srBtnSave',  state === 'done');
 
-    const infoRow = document.getElementById('srInfoRow');
-    const procRow = document.getElementById('srProcRow');
-    const badge   = document.getElementById('srModeBadge');
+
+function srUI(state) {
+    srBtnState('uk-sr-btn-start', state === 'idle'      || state === 'done');
+    srBtnState('uk-sr-btn-area',  state === 'idle'      || state === 'done');
+    srBtnState('uk-sr-btn-stop',  state === 'recording');
+    srBtnState('uk-sr-btn-save',  state === 'done');
+
+    const infoRow = document.getElementById('uk-sr-info-row');
+    const procRow = document.getElementById('uk-sr-proc-row');
+    const badge   = document.getElementById('uk-sr-mode-badge');
 
     infoRow.style.display = (state === 'recording' || state === 'done') ? 'flex'  : 'none';
     procRow.style.display = (state === 'processing')                    ? 'block' : 'none';
     badge.style.display   = (state === 'recording')                     ? 'block' : 'none';
 }
 
-/*  Panel show / hide  */
+
 function toggleScreenRecorder() {
-    const p = document.getElementById('srPanel');
+    const p = document.getElementById('uk-sr-panel');
     if (!p) return;
     if (p.style.display === 'flex') {
         p.style.display = 'none';
@@ -327,14 +193,14 @@ function toggleScreenRecorder() {
 }
 window.toggleScreenRecorder = toggleScreenRecorder;
 
-/*  Panel drag  */
+
 (function () {
-    const bar = document.getElementById('srDragBar');
+    const bar = document.getElementById('uk-sr-drag-bar');
     if (!bar) return;
 
     bar.addEventListener('mousedown', function (e) {
         if (e.target.closest('button')) return;
-        const r  = document.getElementById('srPanel').getBoundingClientRect();
+        const r  = document.getElementById('uk-sr-panel').getBoundingClientRect();
         srDragActive = true;
         srDragOff    = { x: e.clientX - r.left, y: e.clientY - r.top };
         e.preventDefault();
@@ -342,7 +208,7 @@ window.toggleScreenRecorder = toggleScreenRecorder;
 
     document.addEventListener('mousemove', function (e) {
         if (!srDragActive) return;
-        const p  = document.getElementById('srPanel');
+        const p  = document.getElementById('uk-sr-panel');
         const nx = Math.max(0, Math.min(e.clientX - srDragOff.x, window.innerWidth  - p.offsetWidth));
         const ny = Math.max(0, Math.min(e.clientY - srDragOff.y, window.innerHeight - p.offsetHeight));
         p.style.left   = nx + 'px';
@@ -354,13 +220,13 @@ window.toggleScreenRecorder = toggleScreenRecorder;
     document.addEventListener('mouseup', function () { srDragActive = false; });
 })();
 
-/*  Warning dialog  */
+
 function srWarn() {
     return new Promise(resolve => {
-        let m = document.getElementById('srWarnModal');
+        let m = document.getElementById('uk-sr-warn-modal');
         if (!m) {
             m = document.createElement('div');
-            m.id = 'srWarnModal';
+            m.id = 'uk-sr-warn-modal';
             m.style.cssText =
                 'position:fixed;inset:0;z-index:3000;display:flex;' +
                 'align-items:center;justify-content:center;background:rgba(0,0,0,0.65);';
@@ -374,21 +240,21 @@ function srWarn() {
                   ${I18N.t('sr.warnBody')}
                 </p>
                 <div style="display:flex;gap:8px;justify-content:flex-end;">
-                  <button class="ui green button" id="srWarnOK" style="font-size:13px;">
+                  <button class="ui green button" id="uk-sr-warn-ok" style="font-size:13px;">
                     <i class="video icon"></i> ${I18N.t('sr.startRecording')}
                   </button>
-                  <button class="ui button" id="srWarnNo" style="font-size:13px;">${I18N.t('common.cancel')}</button>
+                  <button class="ui button" id="uk-sr-warn-no" style="font-size:13px;">${I18N.t('common.cancel')}</button>
                 </div>
               </div>`;
             document.body.appendChild(m);
         }
         m.style.display = 'flex';
-        document.getElementById('srWarnOK').onclick = () => { m.style.display = 'none'; resolve(true);  };
-        document.getElementById('srWarnNo').onclick = () => { m.style.display = 'none'; resolve(false); };
+        document.getElementById('uk-sr-warn-ok').onclick = () => { m.style.display = 'none'; resolve(true);  };
+        document.getElementById('uk-sr-warn-no').onclick = () => { m.style.display = 'none'; resolve(false); };
     });
 }
 
-/*  Core recording engine  */
+
 function srBegin(stream, mode) {
     srChunks     = [];
     srBlob       = null;
@@ -413,7 +279,7 @@ function srBegin(stream, mode) {
         _srStopResizeWatch();
         if (srCanvasRafId) { cancelAnimationFrame(srCanvasRafId); srCanvasRafId = null; }
         srUI('processing');
-        /* Yield to let the browser repaint before building the blob */
+        
         setTimeout(function () {
             srBlob   = new Blob(srChunks, { type: srMimeType.split(';')[0] || 'video/webm' });
             srChunks = [];
@@ -425,17 +291,17 @@ function srBegin(stream, mode) {
         }, 50);
     };
 
-    rec.start(200);   /* emit a data chunk every 200 ms */
+    rec.start(200);   
 
-    /* Timer */
+    
     srStartMs = Date.now();
     srTimerIv = setInterval(function () {
         const s = Math.floor((Date.now() - srStartMs) / 1000);
-        document.getElementById('srTimerVal').textContent = srFmtTime(s);
-        document.getElementById('srBytesVal').textContent = '~' + srFmtBytes(srAccumBytes);
+        document.getElementById('uk-sr-timer-val').textContent = srFmtTime(s);
+        document.getElementById('uk-sr-bytes-val').textContent = '~' + srFmtBytes(srAccumBytes);
     }, 500);
 
-    /* Window-resize watcher */
+    
     const iW = window.innerWidth, iH = window.innerHeight;
     srResizeWatcher = function () {
         if (srRecording && (window.innerWidth !== iW || window.innerHeight !== iH)) {
@@ -449,7 +315,7 @@ function srBegin(stream, mode) {
     };
     window.addEventListener('resize', srResizeWatcher);
 
-    const badge = document.getElementById('srModeBadge');
+    const badge = document.getElementById('uk-sr-mode-badge');
     badge.textContent = I18N.t(mode === 'area' ? 'sr.badgeArea' : 'sr.badgeFull');
     srUI('recording');
     $('body').toast({ message: '<i class="circle red icon"></i> ' + I18N.t('sr.toastStarted'), displayTime: 2000 });
@@ -463,19 +329,19 @@ function _srStopResizeWatch() {
     if (srResizeWatcher) { window.removeEventListener('resize', srResizeWatcher); srResizeWatcher = null; }
 }
 
-/*   Start full-video  */
+
 async function srStartFull() {
     if (srRecording) return;
-    const v = document.getElementById('video');
+    const v = document.getElementById('uk-video');
     if (!v || !v.srcObject) {
         $('body').toast({ message: '<i class="warning icon"></i> ' + I18N.t('sr.toastNoVideo'), class: 'warning' });
         return;
     }
     if (!await srWarn()) return;
 
-    /* Prefer the sharpening canvas when it is active, so the recording matches
-       what the user sees on screen. Fall back to the raw <video> element. */
-    const sharpenCanvas = document.getElementById('sharpenCanvas');
+    
+
+    const sharpenCanvas = document.getElementById('uk-sharpen-canvas');
     const source = (sharpenCanvas && sharpenCanvas.style.display !== 'none')
         ? sharpenCanvas
         : v;
@@ -489,10 +355,10 @@ async function srStartFull() {
     srBegin(stream, 'full');
 }
 
-/*   Start area-select flow  */
+
 function srStartArea() {
     if (srRecording) return;
-    const v = document.getElementById('video');
+    const v = document.getElementById('uk-video');
     if (!v || !v.srcObject) {
         $('body').toast({ message: '<i class="warning icon"></i> ' + I18N.t('sr.toastNoVideo'), class: 'warning' });
         return;
@@ -500,13 +366,13 @@ function srStartArea() {
     _srOpenSelector();
 }
 
-/*  Stop  */
+
 function srStop() {
     if (!srRecording || !srMediaRecorder) return;
-    srMediaRecorder.stop();  /* onstop handles the rest */
+    srMediaRecorder.stop();  
 }
 
-/*   Save  */
+
 function srSave() {
     if (!srBlob) return;
     const url = URL.createObjectURL(srBlob);
@@ -520,12 +386,12 @@ function srSave() {
     $('body').toast({ message: '<i class="download icon"></i> ' + I18N.t('sr.toastDownloading'), class: 'success' });
 }
 
-/*   Area selector  */
+
 function _srOpenSelector() {
-    const overlay = document.getElementById('srAreaOverlay');
+    const overlay = document.getElementById('uk-sr-area-overlay');
     overlay.style.display = 'block';
 
-    /* Default selection: centre 70 % of the video content area */
+    
     const vr = srVideoRect();
     if (!vr) { overlay.style.display = 'none'; return; }
     const pad = 0.15;
@@ -540,7 +406,7 @@ function _srOpenSelector() {
 
 function _srRefreshSelBox() {
     const s   = srSelCoords;
-    const box = document.getElementById('srSelBox');
+    const box = document.getElementById('uk-sr-sel-box');
     box.style.left   = s.x + 'px';
     box.style.top    = s.y + 'px';
     box.style.width  = s.w + 'px';
@@ -549,8 +415,8 @@ function _srRefreshSelBox() {
     _srDrawDim();
     _srPositionToolbar();
 
-    /* Update pixel-size readout */
-    const v  = document.getElementById('video');
+    
+    const v  = document.getElementById('uk-video');
     let px = Math.round(s.w), py = Math.round(s.h);
     if (v && v.videoWidth && v.videoHeight) {
         const vr = srVideoRect();
@@ -559,27 +425,27 @@ function _srRefreshSelBox() {
             py = Math.round(s.h * v.videoHeight / vr.h);
         }
     }
-    document.getElementById('srAreaSizeLabel').textContent = px + ' × ' + py + ' px';
+    document.getElementById('uk-sr-area-size-label').textContent = px + ' × ' + py + ' px';
 }
 
-/* SVG with a mask that creates a "hole" for the selected area */
+
 function _srDrawDim() {
     const s = srSelCoords;
     const W = window.innerWidth, H = window.innerHeight;
-    document.getElementById('srDimSvg').innerHTML =
+    document.getElementById('uk-sr-dim-svg').innerHTML =
         '<defs>' +
-          '<mask id="srMask">' +
+          '<mask id="uk-sr-mask">' +
             '<rect width="' + W + '" height="' + H + '" fill="white"/>' +
             '<rect x="' + s.x + '" y="' + s.y + '" width="' + s.w + '" height="' + s.h + '" fill="black"/>' +
           '</mask>' +
         '</defs>' +
-        '<rect width="' + W + '" height="' + H + '" fill="rgba(0,0,0,0.58)" mask="url(#srMask)"/>';
+        '<rect width="' + W + '" height="' + H + '" fill="rgba(0,0,0,0.58)" mask="url(#uk-sr-mask)"/>';
 }
 
-/* Position the confirm/cancel toolbar below (or above if no room) the selection */
+
 function _srPositionToolbar() {
     const s  = srSelCoords;
-    const tb = document.getElementById('srAreaToolbar');
+    const tb = document.getElementById('uk-sr-area-toolbar');
     const tbW = tb.offsetWidth  || 280;
     const tbH = tb.offsetHeight || 40;
 
@@ -594,17 +460,17 @@ function _srPositionToolbar() {
     tb.style.top  = ty + 'px';
 }
 
-/*   Area selector drag / resize  */
+
 (function () {
-    /* Move the whole box */
-    document.getElementById('srSelBox').addEventListener('mousedown', function (e) {
+    
+    document.getElementById('uk-sr-sel-box').addEventListener('mousedown', function (e) {
         if (e.target.closest('.sr-handle')) return;
         e.preventDefault();
         srSelDrag = { type: 'move', sx: e.clientX, sy: e.clientY, ss: Object.assign({}, srSelCoords) };
     });
 
-    /* Resize via a handle */
-    document.querySelectorAll('#srSelBox .sr-handle').forEach(function (h) {
+    
+    document.querySelectorAll('#uk-sr-sel-box .sr-handle').forEach(function (h) {
         h.addEventListener('mousedown', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -632,13 +498,13 @@ function _srPositionToolbar() {
             if (hnd.includes('w')) { const nw = Math.max(SR_MIN_W, ss.w - dx); x = ss.x + ss.w - nw; w = nw; }
             if (hnd.includes('n')) { const nh = Math.max(SR_MIN_H, ss.h - dy); y = ss.y + ss.h - nh; h = nh; }
 
-            /* Clamp within video bounds */
+            
             if (x < vr.x)            { w -= (vr.x - x); x = vr.x; }
             if (y < vr.y)            { h -= (vr.y - y); y = vr.y; }
             if (x + w > vr.x + vr.w) { w = vr.x + vr.w - x; }
             if (y + h > vr.y + vr.h) { h = vr.y + vr.h - y; }
 
-            /* Re-enforce minimum after boundary clamp */
+            
             w = Math.max(SR_MIN_W, w);
             h = Math.max(SR_MIN_H, h);
         }
@@ -650,18 +516,18 @@ function _srPositionToolbar() {
     document.addEventListener('mouseup', function () { srSelDrag = null; });
 })();
 
-/* Confirm area and begin recording */
-async function srConfirmArea() {
-    document.getElementById('srAreaOverlay').style.display = 'none';
 
-    const v = document.getElementById('video');
+async function srConfirmArea() {
+    document.getElementById('uk-sr-area-overlay').style.display = 'none';
+
+    const v = document.getElementById('uk-video');
     if (!v || !v.srcObject) {
         $('body').toast({ message: '<i class="warning icon"></i> ' + I18N.t('sr.toastNoVideo'), class: 'warning' });
         return;
     }
     if (!await srWarn()) return;
 
-    /* Map the viewport-px selection to source-video pixels */
+    
     const vr    = srVideoRect();
     const scaleX = v.videoWidth  / vr.w;
     const scaleY = v.videoHeight / vr.h;
@@ -671,7 +537,7 @@ async function srConfirmArea() {
     const srcW   = Math.round(s.w * scaleX);
     const srcH   = Math.round(s.h * scaleY);
 
-    /* Off-screen canvas: draws the selected region each frame */
+    
     const canvas = document.createElement('canvas');
     canvas.width  = srcW;
     canvas.height = srcH;
@@ -696,7 +562,7 @@ async function srConfirmArea() {
 }
 
 function srCancelArea() {
-    document.getElementById('srAreaOverlay').style.display = 'none';
+    document.getElementById('uk-sr-area-overlay').style.display = 'none';
 }
 
 srUI('idle');

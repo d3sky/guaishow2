@@ -5,7 +5,7 @@
 (function (global) {
     'use strict';
 
-    var STORAGE_KEY = 'dezkvm_lang';       // 'auto' | 'zh' | 'en'
+    var STORAGE_KEY = 'usb_kvm_lang';      
     var FALLBACK = 'zh';
 
     var DICT = {
@@ -61,8 +61,6 @@
             'settings.lang.en': 'English',
 
             'settings.display.title': '显示',
-            'settings.display.theme': '颜色切换',
-            'settings.display.themeEnable': '启用深色主题',
             'settings.display.videoDevice': '视频输入设备',
             'settings.display.videoDeviceDesc': '选择对应HDMI采集设备，默认保持「自动检测」即可<br>有多个HDMI采集设备需手动指定。',
             'settings.display.autoDetect': '自动检测',
@@ -437,8 +435,6 @@
             'settings.lang.en': 'English',
 
             'settings.display.title': 'Display',
-            'settings.display.theme': 'Theme',
-            'settings.display.themeEnable': 'Enable dark theme',
             'settings.display.videoDevice': 'Video Input Device',
             'settings.display.videoDeviceDesc': 'Pick the matching HDMI capture device; leave it on auto-detect unless more than one is connected.',
             'settings.display.autoDetect': 'Auto-detect',
@@ -762,7 +758,7 @@
         }
     };
 
-    var mode = 'auto';   // 'auto' | 'zh' | 'en'
+    var mode = 'auto';   
     var lang = FALLBACK;
     var missing = {};
 
@@ -770,7 +766,7 @@
         try {
             var v = localStorage.getItem(STORAGE_KEY);
             if (v === 'zh' || v === 'en' || v === 'auto') { return v; }
-        } catch (e) { /* 隐私模式等，忽略 */ }
+        } catch (e) {  }
         return 'auto';
     }
 
@@ -823,11 +819,11 @@
         for (var k = 0; k < attrNodes.length; k++) {
             applyAttrs(attrNodes[k]);
         }
-        var select = root.querySelector ? root.querySelector('#languageDropdown') : null;
+        var select = root.querySelector ? root.querySelector('#uk-language-dropdown') : null;
         if (select) { select.value = mode; }
-        var versionEl = document.getElementById('aboutVersion');
+        var versionEl = document.getElementById('uk-about-version');
         if (versionEl) {
-            var ver = (global.DezKVMDesktop && global.DezKVMDesktop.version) || '';
+            var ver = (global.UsbKvmDesktop && global.UsbKvmDesktop.version) || '';
             versionEl.textContent = ver ? ' v' + ver : '';
         }
         document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
@@ -837,27 +833,27 @@
         if (next !== 'zh' && next !== 'en' && next !== 'auto') { next = 'auto'; }
         mode = next;
         lang = next === 'auto' ? detect() : next;
-        try { localStorage.setItem(STORAGE_KEY, next); } catch (e) { /* 忽略 */ }
+        try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {  }
         apply(document);
         try {
             document.dispatchEvent(new CustomEvent('i18n:change', { detail: { lang: lang, mode: mode } }));
-        } catch (e) { /* 老浏览器 */ }
+        } catch (e) {  }
     }
 
     function init() {
         mode = readStored();
         lang = mode === 'auto' ? detect() : mode;
         apply(document);
-        // 设置面板等片段是异步 .load() 进来的，加载完需要再刷一次
+        
         if (global.jQuery) {
             global.jQuery(document).ajaxComplete(function () {
                 apply(document);
             });
         }
-        // 下拉框切换（元素随后才出现，所以用事件委托）
+        
         document.addEventListener('change', function (ev) {
             var el = ev.target;
-            if (el && el.id === 'languageDropdown') { setLang(el.value); }
+            if (el && el.id === 'uk-language-dropdown') { setLang(el.value); }
         });
     }
 
@@ -868,7 +864,7 @@
         detect: detect,
         get lang() { return lang; },
         get mode() { return mode; },
-        // 开发期排查：返回英文词典里缺失的 key
+        
         missingKeys: function () { return Object.keys(missing); }
     };
 

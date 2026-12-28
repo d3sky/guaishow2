@@ -1,16 +1,16 @@
-<!-- Copy Box: Area-select OCR from video viewport -->
+<!-- OCR capture panel: drag a rectangle over the remote video, then recognise the text inside it. -->
 
-<!-- Selection overlay – covers the viewport while user draws a rectangle -->
-<div id="copyBoxOverlay" class="copy-box-overlay" style="display:none;">
-    <canvas id="copyBoxCanvas" class="copy-box-canvas"></canvas>
+
+<div id="uk-copy-box-overlay" class="copy-box-overlay" style="display: none;">
+    <canvas id="uk-copy-box-canvas" class="copy-box-canvas"></canvas>
     <div class="copy-box-hint" data-i18n="copy.hint">按住并拖动，框选要识别的区域</div>
 </div>
 
-<!-- Language picker popup – appears near the selected area -->
-<div id="copyBoxLangPopup" class="copy-box-lang-popup" style="display:none;">
+
+<div id="uk-copy-box-lang-popup" class="copy-box-lang-popup" style="display: none;">
     <div class="copy-box-lang-inner">
         <label><strong data-i18n="copy.langLabel">识别语言</strong></label>
-        <select id="copyBoxLangSelect" class="ui dropdown copy-box-lang-select">
+        <select id="uk-copy-box-lang-select" class="ui dropdown copy-box-lang-select">
             <option value="terminal" data-i18n="copy.langTerminal">终端（精确，需校准）</option>
             <option value="eng" selected data-i18n="copy.lang.eng">英语</option>
             <option value="chi_sim" data-i18n="copy.lang.chi_sim">简体中文</option>
@@ -34,30 +34,30 @@
             <option value="swe" data-i18n="copy.lang.swe">瑞典语</option>
         </select>
         <div class="copy-box-lang-buttons">
-            <button id="copyBoxCancel" class="ui mini button"><i class="times icon"></i> <span data-i18n="common.cancel">取消</span></button>
-            <button id="copyBoxOk" class="ui mini primary button"><i class="check icon"></i> <span data-i18n="common.confirm">确定</span></button>
+            <button id="uk-copy-box-cancel" class="ui mini button"><i class="times icon"></i> <span data-i18n="common.cancel">取消</span></button>
+            <button id="uk-copy-box-ok" class="ui mini primary button"><i class="check icon"></i> <span data-i18n="common.confirm">确定</span></button>
         </div>
     </div>
 </div>
 
-<!-- Result popup – shows OCR text for the user to copy -->
-<div id="copyBoxResult" class="copy-box-result-container" style="display:none;">
+
+<div id="uk-copy-box-result" class="copy-box-result-container" style="display: none;">
     <div class="copy-box-result">
-        <h3 style="margin-top:0;" data-i18n="copy.resultTitle">识别结果</h3>
-        <div id="copyBoxStatus" class="copy-box-status" style="display:none;">
+        <h3 data-i18n="copy.resultTitle">识别结果</h3>
+        <div id="uk-copy-box-status" class="copy-box-status" style="display: none;">
             <div class="ui active inline small loader"></div>
-            <span id="copyBoxStatusText" data-i18n="copy.preparing">正在准备识别…</span>
+            <span id="uk-copy-box-status-text" data-i18n="copy.preparing">正在准备识别…</span>
         </div>
-        <textarea id="copyBoxTextarea" readonly placeholder="识别结果会显示在这里…" data-i18n-attr="placeholder:copy.placeholder"></textarea>
+        <textarea id="uk-copy-box-textarea" readonly placeholder="识别结果会显示在这里…" data-i18n-attr="placeholder:copy.placeholder"></textarea>
         <div class="copy-box-options">
             <div class="ui checkbox">
-                <input type="checkbox" id="copyBoxTrimSpaces">
+                <input type="checkbox" id="uk-copy-box-trim-spaces">
                 <label data-i18n="copy.trim">去掉空格（适合中日韩文字）</label>
             </div>
         </div>
         <div class="copy-box-result-buttons">
-            <button id="copyBoxCopyBtn" class="ui basic button"><i class="green copy icon"></i> <span data-i18n="common.copy">复制</span></button>
-            <button id="copyBoxCloseBtn" class="ui basic button"><i class="times icon"></i> <span data-i18n="common.close">关闭</span></button>
+            <button id="uk-copy-box-copy-btn" class="ui basic button"><i class="green copy icon"></i> <span data-i18n="common.copy">复制</span></button>
+            <button id="uk-copy-box-close-btn" class="ui basic button"><i class="times icon"></i> <span data-i18n="common.close">关闭</span></button>
         </div>
     </div>
 </div>
