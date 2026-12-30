@@ -1,5 +1,3 @@
-<!-- Screen recorder, loaded into #uk-screen-recorder -->
-
 <div id="uk-sr-panel">
     <div class="sr-drag-bar" id="uk-sr-drag-bar">
         <span class="sr-drag-title"><i class="video camera icon"></i> <span data-i18n="sr.title">录屏</span></span>
@@ -10,16 +8,11 @@
         </button>
     </div>
     <div class="sr-body">
-        
         <div class="sr-info-row" id="uk-sr-info-row">
             <span class="sr-timer" id="uk-sr-timer-val">00:00:00</span>
             <span class="sr-bytes" id="uk-sr-bytes-val">~0 KB</span>
         </div>
-
-        
         <div class="sr-mode-badge" id="uk-sr-mode-badge"></div>
-
-        
         <div class="sr-btn-grid">
             <button id="uk-sr-btn-start" class="ui mini green  button" onclick="srStartFull()">
                 <i class="circle icon"></i> <span data-i18n="sr.record">录制</span>
@@ -34,20 +27,13 @@
                 <i class="download icon"></i> <span data-i18n="sr.save">保存</span>
             </button>
         </div>
-
-        
         <div class="sr-proc" id="uk-sr-proc-row">
             <i class="spinner loading icon"></i> <span data-i18n="sr.processing">正在处理录像…</span>
         </div>
     </div>
 </div>
-
-
 <div id="uk-sr-area-overlay">
-    
     <svg id="uk-sr-dim-svg"></svg>
-
-    
     <div id="uk-sr-sel-box">
         <div class="sr-handle" data-h="nw"></div>
         <div class="sr-handle" data-h="n"></div>
@@ -58,8 +44,6 @@
         <div class="sr-handle" data-h="sw"></div>
         <div class="sr-handle" data-h="w"></div>
     </div>
-
-    
     <div id="uk-sr-area-toolbar">
         <span id="uk-sr-area-size-label">0 × 0 px</span>
         <button class="ui mini green button" onclick="srConfirmArea()">
@@ -70,23 +54,7 @@
         </button>
     </div>
 </div>
-
 <script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 let srRecording      = false;
 let srMediaRecorder  = null;
 let srChunks         = [];
@@ -98,18 +66,11 @@ let srCanvasRafId    = null;
 let srSelCoords      = null;   
 let srMimeType       = 'video/webm';
 let srResizeWatcher  = null;
-
-
 let srDragActive = false;
 let srDragOff    = { x: 0, y: 0 };
-
-
 let srSelDrag = null;  
-
 const SR_MIN_W = 120;
 const SR_MIN_H =  80;
-
-
 (function () {
     const candidates = [
         'video/webm;codecs=vp9,opus',
@@ -123,13 +84,6 @@ const SR_MIN_H =  80;
         if (MediaRecorder.isTypeSupported(m)) { srMimeType = m; break; }
     }
 })();
-
-
-
-
-
-
-
 function srVideoRect() {
     const v = document.getElementById('uk-video');
     if (!v) return null;
@@ -145,42 +99,32 @@ function srVideoRect() {
     }
     return { x, y, w, h };
 }
-
 function srFmtTime(s) {
     return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
         .map(v => String(v).padStart(2, '0')).join(':');
 }
-
 function srFmtBytes(b) {
     if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
     return (b / (1024 * 1024)).toFixed(1) + ' MB';
 }
-
 function srBtnState(id, enabled) {
     const el = document.getElementById(id);
     if (!el) return;
     el.disabled = !enabled;
     el.classList.toggle('disabled', !enabled);
 }
-
-
-
 function srUI(state) {
     srBtnState('uk-sr-btn-start', state === 'idle'      || state === 'done');
     srBtnState('uk-sr-btn-area',  state === 'idle'      || state === 'done');
     srBtnState('uk-sr-btn-stop',  state === 'recording');
     srBtnState('uk-sr-btn-save',  state === 'done');
-
     const infoRow = document.getElementById('uk-sr-info-row');
     const procRow = document.getElementById('uk-sr-proc-row');
     const badge   = document.getElementById('uk-sr-mode-badge');
-
     infoRow.style.display = (state === 'recording' || state === 'done') ? 'flex'  : 'none';
     procRow.style.display = (state === 'processing')                    ? 'block' : 'none';
     badge.style.display   = (state === 'recording')                     ? 'block' : 'none';
 }
-
-
 function toggleScreenRecorder() {
     const p = document.getElementById('uk-sr-panel');
     if (!p) return;
@@ -192,12 +136,9 @@ function toggleScreenRecorder() {
     }
 }
 window.toggleScreenRecorder = toggleScreenRecorder;
-
-
 (function () {
     const bar = document.getElementById('uk-sr-drag-bar');
     if (!bar) return;
-
     bar.addEventListener('mousedown', function (e) {
         if (e.target.closest('button')) return;
         const r  = document.getElementById('uk-sr-panel').getBoundingClientRect();
@@ -205,7 +146,6 @@ window.toggleScreenRecorder = toggleScreenRecorder;
         srDragOff    = { x: e.clientX - r.left, y: e.clientY - r.top };
         e.preventDefault();
     });
-
     document.addEventListener('mousemove', function (e) {
         if (!srDragActive) return;
         const p  = document.getElementById('uk-sr-panel');
@@ -216,11 +156,8 @@ window.toggleScreenRecorder = toggleScreenRecorder;
         p.style.right  = 'auto';
         p.style.bottom = 'auto';
     });
-
     document.addEventListener('mouseup', function () { srDragActive = false; });
 })();
-
-
 function srWarn() {
     return new Promise(resolve => {
         let m = document.getElementById('uk-sr-warn-modal');
@@ -253,33 +190,27 @@ function srWarn() {
         document.getElementById('uk-sr-warn-no').onclick = () => { m.style.display = 'none'; resolve(false); };
     });
 }
-
-
 function srBegin(stream, mode) {
     srChunks     = [];
     srBlob       = null;
     srRecording  = true;
     srAccumBytes = 0;
-
     let rec;
     try { rec = new MediaRecorder(stream, { mimeType: srMimeType }); }
     catch (e) { rec = new MediaRecorder(stream); }
     srMediaRecorder = rec;
-
     rec.ondataavailable = function (e) {
         if (e.data && e.data.size > 0) {
             srChunks.push(e.data);
             srAccumBytes += e.data.size;
         }
     };
-
     rec.onstop = function () {
         srRecording = false;
         _srStopTimer();
         _srStopResizeWatch();
         if (srCanvasRafId) { cancelAnimationFrame(srCanvasRafId); srCanvasRafId = null; }
         srUI('processing');
-        
         setTimeout(function () {
             srBlob   = new Blob(srChunks, { type: srMimeType.split(';')[0] || 'video/webm' });
             srChunks = [];
@@ -290,18 +221,13 @@ function srBegin(stream, mode) {
             });
         }, 50);
     };
-
     rec.start(200);   
-
-    
     srStartMs = Date.now();
     srTimerIv = setInterval(function () {
         const s = Math.floor((Date.now() - srStartMs) / 1000);
         document.getElementById('uk-sr-timer-val').textContent = srFmtTime(s);
         document.getElementById('uk-sr-bytes-val').textContent = '~' + srFmtBytes(srAccumBytes);
     }, 500);
-
-    
     const iW = window.innerWidth, iH = window.innerHeight;
     srResizeWatcher = function () {
         if (srRecording && (window.innerWidth !== iW || window.innerHeight !== iH)) {
@@ -314,22 +240,17 @@ function srBegin(stream, mode) {
         }
     };
     window.addEventListener('resize', srResizeWatcher);
-
     const badge = document.getElementById('uk-sr-mode-badge');
     badge.textContent = I18N.t(mode === 'area' ? 'sr.badgeArea' : 'sr.badgeFull');
     srUI('recording');
     $('body').toast({ message: '<i class="circle red icon"></i> ' + I18N.t('sr.toastStarted'), displayTime: 2000 });
 }
-
 function _srStopTimer() {
     if (srTimerIv) { clearInterval(srTimerIv); srTimerIv = null; }
 }
-
 function _srStopResizeWatch() {
     if (srResizeWatcher) { window.removeEventListener('resize', srResizeWatcher); srResizeWatcher = null; }
 }
-
-
 async function srStartFull() {
     if (srRecording) return;
     const v = document.getElementById('uk-video');
@@ -338,14 +259,10 @@ async function srStartFull() {
         return;
     }
     if (!await srWarn()) return;
-
-    
-
     const sharpenCanvas = document.getElementById('uk-sharpen-canvas');
     const source = (sharpenCanvas && sharpenCanvas.style.display !== 'none')
         ? sharpenCanvas
         : v;
-
     let stream;
     try { stream = source.captureStream ? source.captureStream() : v.captureStream(); }
     catch (e) {
@@ -354,8 +271,6 @@ async function srStartFull() {
     }
     srBegin(stream, 'full');
 }
-
-
 function srStartArea() {
     if (srRecording) return;
     const v = document.getElementById('uk-video');
@@ -365,14 +280,10 @@ function srStartArea() {
     }
     _srOpenSelector();
 }
-
-
 function srStop() {
     if (!srRecording || !srMediaRecorder) return;
     srMediaRecorder.stop();  
 }
-
-
 function srSave() {
     if (!srBlob) return;
     const url = URL.createObjectURL(srBlob);
@@ -385,13 +296,9 @@ function srSave() {
     setTimeout(function () { URL.revokeObjectURL(url); document.body.removeChild(a); }, 1000);
     $('body').toast({ message: '<i class="download icon"></i> ' + I18N.t('sr.toastDownloading'), class: 'success' });
 }
-
-
 function _srOpenSelector() {
     const overlay = document.getElementById('uk-sr-area-overlay');
     overlay.style.display = 'block';
-
-    
     const vr = srVideoRect();
     if (!vr) { overlay.style.display = 'none'; return; }
     const pad = 0.15;
@@ -403,7 +310,6 @@ function _srOpenSelector() {
     };
     _srRefreshSelBox();
 }
-
 function _srRefreshSelBox() {
     const s   = srSelCoords;
     const box = document.getElementById('uk-sr-sel-box');
@@ -411,11 +317,8 @@ function _srRefreshSelBox() {
     box.style.top    = s.y + 'px';
     box.style.width  = s.w + 'px';
     box.style.height = s.h + 'px';
-
     _srDrawDim();
     _srPositionToolbar();
-
-    
     const v  = document.getElementById('uk-video');
     let px = Math.round(s.w), py = Math.round(s.h);
     if (v && v.videoWidth && v.videoHeight) {
@@ -427,8 +330,6 @@ function _srRefreshSelBox() {
     }
     document.getElementById('uk-sr-area-size-label').textContent = px + ' × ' + py + ' px';
 }
-
-
 function _srDrawDim() {
     const s = srSelCoords;
     const W = window.innerWidth, H = window.innerHeight;
@@ -441,35 +342,25 @@ function _srDrawDim() {
         '</defs>' +
         '<rect width="' + W + '" height="' + H + '" fill="rgba(0,0,0,0.58)" mask="url(#uk-sr-mask)"/>';
 }
-
-
 function _srPositionToolbar() {
     const s  = srSelCoords;
     const tb = document.getElementById('uk-sr-area-toolbar');
     const tbW = tb.offsetWidth  || 280;
     const tbH = tb.offsetHeight || 40;
-
     let ty = s.y + s.h + 12;
     if (ty + tbH > window.innerHeight - 8) ty = s.y - tbH - 12;
     if (ty < 4) ty = s.y + 4;
-
     let tx = s.x + s.w / 2 - tbW / 2;
     tx = Math.max(4, Math.min(tx, window.innerWidth - tbW - 4));
-
     tb.style.left = tx + 'px';
     tb.style.top  = ty + 'px';
 }
-
-
 (function () {
-    
     document.getElementById('uk-sr-sel-box').addEventListener('mousedown', function (e) {
         if (e.target.closest('.sr-handle')) return;
         e.preventDefault();
         srSelDrag = { type: 'move', sx: e.clientX, sy: e.clientY, ss: Object.assign({}, srSelCoords) };
     });
-
-    
     document.querySelectorAll('#uk-sr-sel-box .sr-handle').forEach(function (h) {
         h.addEventListener('mousedown', function (e) {
             e.preventDefault();
@@ -477,7 +368,6 @@ function _srPositionToolbar() {
             srSelDrag = { type: 'resize', hnd: h.dataset.h, sx: e.clientX, sy: e.clientY, ss: Object.assign({}, srSelCoords) };
         });
     });
-
     document.addEventListener('mousemove', function (e) {
         if (!srSelDrag) return;
         const vr = srVideoRect() || { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight };
@@ -485,49 +375,35 @@ function _srPositionToolbar() {
         const dy = e.clientY - srSelDrag.sy;
         const ss = srSelDrag.ss;
         let { x, y, w, h } = ss;
-
         if (srSelDrag.type === 'move') {
             x = Math.max(vr.x, Math.min(ss.x + dx, vr.x + vr.w - w));
             y = Math.max(vr.y, Math.min(ss.y + dy, vr.y + vr.h - h));
-
         } else {
             const hnd = srSelDrag.hnd;
-
             if (hnd.includes('e')) { w = Math.max(SR_MIN_W, ss.w + dx); }
             if (hnd.includes('s')) { h = Math.max(SR_MIN_H, ss.h + dy); }
             if (hnd.includes('w')) { const nw = Math.max(SR_MIN_W, ss.w - dx); x = ss.x + ss.w - nw; w = nw; }
             if (hnd.includes('n')) { const nh = Math.max(SR_MIN_H, ss.h - dy); y = ss.y + ss.h - nh; h = nh; }
-
-            
             if (x < vr.x)            { w -= (vr.x - x); x = vr.x; }
             if (y < vr.y)            { h -= (vr.y - y); y = vr.y; }
             if (x + w > vr.x + vr.w) { w = vr.x + vr.w - x; }
             if (y + h > vr.y + vr.h) { h = vr.y + vr.h - y; }
-
-            
             w = Math.max(SR_MIN_W, w);
             h = Math.max(SR_MIN_H, h);
         }
-
         srSelCoords = { x, y, w, h };
         _srRefreshSelBox();
     });
-
     document.addEventListener('mouseup', function () { srSelDrag = null; });
 })();
-
-
 async function srConfirmArea() {
     document.getElementById('uk-sr-area-overlay').style.display = 'none';
-
     const v = document.getElementById('uk-video');
     if (!v || !v.srcObject) {
         $('body').toast({ message: '<i class="warning icon"></i> ' + I18N.t('sr.toastNoVideo'), class: 'warning' });
         return;
     }
     if (!await srWarn()) return;
-
-    
     const vr    = srVideoRect();
     const scaleX = v.videoWidth  / vr.w;
     const scaleY = v.videoHeight / vr.h;
@@ -536,20 +412,16 @@ async function srConfirmArea() {
     const srcY   = Math.round((s.y - vr.y) * scaleY);
     const srcW   = Math.round(s.w * scaleX);
     const srcH   = Math.round(s.h * scaleY);
-
-    
     const canvas = document.createElement('canvas');
     canvas.width  = srcW;
     canvas.height = srcH;
     const ctx = canvas.getContext('2d');
-
     function drawLoop() {
         if (!srRecording) return;
         ctx.drawImage(v, srcX, srcY, srcW, srcH, 0, 0, srcW, srcH);
         srCanvasRafId = requestAnimationFrame(drawLoop);
     }
     srCanvasRafId = requestAnimationFrame(drawLoop);
-
     let stream;
     try { stream = canvas.captureStream(30); }
     catch (e) {
@@ -560,10 +432,8 @@ async function srConfirmArea() {
     }
     srBegin(stream, 'area');
 }
-
 function srCancelArea() {
     document.getElementById('uk-sr-area-overlay').style.display = 'none';
 }
-
 srUI('idle');
 </script>

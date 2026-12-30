@@ -1,20 +1,10 @@
-/*
-    quick-access.js
-
-    Quick-access panel with one-click remote hotkeys for Windows, macOS and
-    Linux, including the Linux Magic SysRq commands.
-*/
-
 (function () {
     'use strict';
-
     let quickAccessVisible = false;
     let quickAccessDragging = false;
     const quickAccessOffset = { x: 0, y: 0 };
     const quickAccessPos = { x: 0, y: 0 };
     let initialized = false;
-
-    
     const KEY = Object.freeze({
         CTRL: 17,
         SHIFT: 16,
@@ -63,10 +53,7 @@
         KEY_3: 51,
         KEY_4: 52
     });
-
     const MODIFIER_KEYCODES = [KEY.CTRL, KEY.SHIFT, KEY.ALT, KEY.WIN];
-
-    
     const CONFIRMATIONS = {
         'sysrq-reisub': {
             title: 'Emergency Reboot (REISUB)?',
@@ -89,7 +76,6 @@
             message: 'This powers off the target machine immediately, without syncing or unmounting filesystems. Unsaved data will be lost.'
         }
     };
-
     const REISUB_STEPS = [
         { key: KEY.R, label: 'R: Keyboard out of raw mode', delay: 1000 },
         { key: KEY.E, label: 'E: Terminate all processes', delay: 3000 },
@@ -98,9 +84,7 @@
         { key: KEY.U, label: 'U: Remount read-only', delay: 3000 },
         { key: KEY.B, label: 'B: Reboot', delay: 0 }
     ];
-
     const COMBOS = {
-        
         'ctrl-alt-del': [KEY.CTRL, KEY.ALT, KEY.DEL],
         'win-shift-s': [KEY.WIN, KEY.SHIFT, KEY.S],
         'win-l': [KEY.WIN, KEY.L],
@@ -109,14 +93,10 @@
         'win-r': [KEY.WIN, KEY.R],
         'ctrl-shift-esc': [KEY.CTRL, KEY.SHIFT, KEY.ESC],
         'alt-f4': [KEY.ALT, KEY.F4],
-
-        
         'printscreen': [KEY.PRINTSCREEN],
         'alt-printscreen': [KEY.ALT, KEY.PRINTSCREEN],
         'mac-cmd-shift-3': [KEY.CMD, KEY.SHIFT, KEY.KEY_3],
         'mac-cmd-shift-4': [KEY.CMD, KEY.SHIFT, KEY.KEY_4],
-
-        
         'cmd-z': [KEY.CMD, KEY.Z],
         'cmd-x': [KEY.CMD, KEY.X],
         'cmd-c': [KEY.CMD, KEY.C],
@@ -132,8 +112,6 @@
         'cmd-h': [KEY.CMD, KEY.H],
         'cmd-m': [KEY.CMD, KEY.M],
         'cmd-option-d': [KEY.CMD, KEY.OPTION, KEY.D],
-
-        
         'alt-tab': [KEY.ALT, KEY.TAB],
         'f2': [KEY.F2],
         'ctrl-c': [KEY.CTRL, KEY.C],
@@ -146,12 +124,8 @@
         'ctrl-p': [KEY.CTRL, KEY.P],
         'f5': [KEY.F5],
         'ctrl-w': [KEY.CTRL, KEY.W],
-
-        
         'ctrl-alt-t': [KEY.CTRL, KEY.ALT, KEY.T],
         'super-l': [KEY.WIN, KEY.L],
-
-        
         'ctrl-alt-f1': [KEY.CTRL, KEY.ALT, KEY.F1],
         'ctrl-alt-f2': [KEY.CTRL, KEY.ALT, KEY.F2],
         'ctrl-alt-f3': [KEY.CTRL, KEY.ALT, KEY.F3],
@@ -160,8 +134,6 @@
         'ctrl-alt-f6': [KEY.CTRL, KEY.ALT, KEY.F6],
         'alt-left': [KEY.ALT, KEY.LEFT],
         'alt-right': [KEY.ALT, KEY.RIGHT],
-
-        
         'sysrq-f': [KEY.ALT, KEY.SYSRQ, KEY.F],
         'sysrq-s': [KEY.ALT, KEY.SYSRQ, KEY.S],
         'sysrq-u': [KEY.ALT, KEY.SYSRQ, KEY.U],
@@ -169,20 +141,16 @@
         'sysrq-b': [KEY.ALT, KEY.SYSRQ, KEY.B],
         'sysrq-o': [KEY.ALT, KEY.SYSRQ, KEY.O]
     };
-
     function byId(id) {
         return document.getElementById(id);
     }
-
     function toast(options) {
         const $ = window.jQuery || window.$;
         if ($) $('body').toast(options);
     }
-
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
-
     function getController() {
         try {
             return (typeof controller !== 'undefined' && controller) ? controller : null;
@@ -190,7 +158,6 @@
             return null;
         }
     }
-
     function hasOpenSerialPort() {
         try {
             return !!(serialPort && serialWriter);
@@ -198,8 +165,6 @@
             return false;
         }
     }
-
-    
     function measureOuter(el) {
         if (!el) return { width: 0, height: 0 };
         if (el.offsetWidth || el.offsetHeight) {
@@ -215,24 +180,19 @@
         el.style.visibility = previousVisibility;
         return { width, height };
     }
-
     function centerQuickAccess() {
         const panel = byId('uk-quick-access');
         if (!panel) return;
-
         const { width, height } = measureOuter(panel);
         quickAccessPos.x = window.innerWidth - width;
         quickAccessPos.y = window.innerHeight - height;
-
         panel.style.left = quickAccessPos.x + 'px';
         panel.style.top = quickAccessPos.y + 'px';
         panel.style.bottom = 'auto';
     }
-
     function toggleQuickAccess() {
         const panel = byId('uk-quick-access');
         if (!panel) return;
-
         quickAccessVisible = !quickAccessVisible;
         if (quickAccessVisible) {
             panel.style.display = 'block';
@@ -241,63 +201,51 @@
             panel.style.display = 'none';
         }
     }
-
     function initializeQuickAccess() {
         const panel = byId('uk-quick-access');
         if (!panel) return;
-
         centerQuickAccess();
         if (initialized) return;
         initialized = true;
-
         const dragBar = document.querySelector('.quick-access-drag-bar');
         if (dragBar) {
             dragBar.addEventListener('mousedown', function (e) {
                 if (e.target && e.target.closest && e.target.closest('button')) return;
-
                 quickAccessDragging = true;
                 quickAccessOffset.x = e.clientX - quickAccessPos.x;
                 quickAccessOffset.y = e.clientY - quickAccessPos.y;
                 e.preventDefault();
             });
         }
-
         document.addEventListener('mousemove', function (e) {
             if (!quickAccessDragging) return;
             const el = byId('uk-quick-access');
             if (!el) return;
-
             const newX = e.clientX - quickAccessOffset.x;
             const newY = e.clientY - quickAccessOffset.y;
             const { width, height } = measureOuter(el);
             const maxX = window.innerWidth - width;
             const maxY = window.innerHeight - height;
-
             quickAccessPos.x = Math.max(0, Math.min(newX, maxX));
             quickAccessPos.y = Math.max(0, Math.min(newY, maxY));
-
             el.style.left = quickAccessPos.x + 'px';
             el.style.top = quickAccessPos.y + 'px';
             el.style.bottom = 'auto';
         });
-
         document.addEventListener('mouseup', function () {
             if (quickAccessDragging) quickAccessDragging = false;
         });
-
         const closeButton = byId('uk-close-quick-access');
         if (closeButton) {
             closeButton.addEventListener('click', function () {
                 toggleQuickAccess();
             });
         }
-
         document.querySelectorAll('.hotkey-btn').forEach(function (button) {
             button.addEventListener('click', function (e) {
                 e.preventDefault();
                 const action = button.getAttribute('data-action');
                 executeHotkey(action);
-
                 button.style.opacity = '0.6';
                 setTimeout(function () {
                     button.style.opacity = '1';
@@ -305,11 +253,9 @@
             });
         });
     }
-
     async function sendKeyCombination(keycodes) {
         const ctl = getController();
         if (!ctl) throw new Error('HID controller is not available');
-
         for (const keycode of keycodes) {
             if (MODIFIER_KEYCODES.includes(keycode)) {
                 await ctl.SetModifierKey(keycode, false);
@@ -318,7 +264,6 @@
             }
             await sleep(10);
         }
-
         for (let i = keycodes.length - 1; i >= 0; i--) {
             const keycode = keycodes[i];
             if (MODIFIER_KEYCODES.includes(keycode)) {
@@ -329,11 +274,9 @@
             await sleep(10);
         }
     }
-
     async function sendSysRqReisub() {
         const button = document.querySelector('.hotkey-btn[data-action="sysrq-reisub"]');
         if (button) button.disabled = true;
-
         try {
             for (const step of REISUB_STEPS) {
                 await sendKeyCombination([KEY.ALT, KEY.SYSRQ, step.key]);
@@ -347,7 +290,6 @@
             if (button) button.disabled = false;
         }
     }
-
     function confirmHotkey(confirmation) {
         return new Promise(function (resolve) {
             const $ = window.jQuery || window.$;
@@ -355,10 +297,8 @@
                 resolve(false);
                 return;
             }
-
             let approved = false;
             $('#uk-hotkey-confirm-modal').remove();
-
             const $modal = $(`
                 <div class="ui small modal" id="uk-hotkey-confirm-modal">
                     <div class="header">
@@ -377,7 +317,6 @@
                     </div>
                 </div>
             `);
-
             $('body').append($modal);
             $modal.modal({
                 closable: true,
@@ -391,7 +330,6 @@
             }).modal('show');
         });
     }
-
     async function executeHotkey(action) {
         const ctl = getController();
         if (!ctl) {
@@ -401,18 +339,15 @@
             });
             return;
         }
-
         if (!hasOpenSerialPort()) {
             toast({
                 message: '<i class="red circle times icon"></i> ' + I18N.t('quick.hidNotConnected')
             });
             return;
         }
-
         if (CONFIRMATIONS[action] && !(await confirmHotkey(CONFIRMATIONS[action]))) {
             return;
         }
-
         try {
             if (action === 'sysrq-reisub') {
                 await sendSysRqReisub();
@@ -424,7 +359,6 @@
                 }
                 await sendKeyCombination(combination);
             }
-
             toast({
                 message: '<i class="green circle check icon"></i> ' + I18N.t('quick.sent'),
                 displayTime: 1000
@@ -437,7 +371,6 @@
             });
         }
     }
-
     function onReady(fn) {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -445,11 +378,9 @@
             fn();
         }
     }
-
     onReady(function () {
         setTimeout(initializeQuickAccess, 100);
     });
-
     Object.assign(window, {
         toggleQuickAccess,
         initializeQuickAccess,

@@ -1,72 +1,30 @@
-/*
-    kvm-term-engine.js
-
-    Screen-to-text engine for Terminal Mode. A video frame is divided into the
-    console's character cell grid; each cell bitmap is compared with glyph
-    templates that were recorded while calibrating against the remote console.
-    No DOM APIs are touched here, so the same file is used on the page during
-    calibration and as a Web Worker while rendering frames.
-
-    Calibration:
-      1. the lattice command fills the screen with 'X' characters, which is
-         enough to measure the cell pitch (measureGrid)
-      2. the reference command prints the printable ASCII table; the two-row
-         alternating reference lets us record one template per character and
-         re-check a held out copy of each row (learnGlyphs)
-*/
 (function (root) {
     'use strict';
-
     const CELL_W_LIMITS = [4, 24];
     const CELL_H_LIMITS = [8, 40];
-
-    
-    
     const SEGMENT_A = { first: 32, count: 48 };
     const SEGMENT_B = { first: 80, count: 47 };
-
-    
-    
     const LATTICE_CMD = "awk 'BEGIN{for(i=0;i<150;i++){for(j=0;j<500;j++)printf \"X\";printf \"\\n\"}}'";
     const REFERENCE_CMD = "awk 'BEGIN{for(r=0;r<50;r++){s=r%2?80:32;e=r%2?126:79;for(c=s;c<=e;c++)printf \"%c\",c;printf \"\\n\"}}'";
-
-    
     const DEFAULT_COLOR = 255;
-
-    
     const INVERSE_TOL_WEIGHT = 8;
-
     const PIXEL_BG_MARGIN = 32;
-
-    
-    
-    
-
     const POP8 = (() => {
         const t = new Uint8Array(256);
         for (let i = 1; i < 256; i++) t[i] = t[i >> 1] + (i & 1);
         return t;
     })();
-
     function popcnt(v) {
         return POP8[v & 255] +
             POP8[(v >>> 8) & 255] +
             POP8[(v >>> 16) & 255] +
             POP8[(v >>> 24) & 255];
     }
-
     function bitmapDistance(a, b) {
         let diff = 0;
         for (let i = 0; i < a.length; i++) diff += popcnt(a[i] ^ b[i]);
         return diff;
     }
-
-    
-    
-    
-
-    
-    
     function scanTone(rgba) {
         const hist = new Uint32Array(256);
         for (let p = 0; p < rgba.length; p += 4) {
@@ -75,7 +33,6 @@
             if (rgba[p + 2] > peak) peak = rgba[p + 2];
             hist[peak]++;
         }
-
         let bg = 0;
         for (let v = 1; v < 256; v++) {
             if (hist[v] > hist[bg]) bg = v;
@@ -84,7 +41,6 @@
         const away = darkBg
             ? (v) => v > bg + PIXEL_BG_MARGIN
             : (v) => v < bg - PIXEL_BG_MARGIN;
-
         let strokePixels = 0;
         let strokeSum = 0;
         for (let v = 0; v < 256; v++) {
@@ -93,15 +49,11 @@
                 strokeSum += v * hist[v];
             }
         }
-
         let cut = darkBg ? bg + 60 : bg - 60;
         if (strokePixels > 0) {
             cut = (bg + Math.floor(strokeSum / strokePixels)) >> 1;
         }
         cut = Math.max(0, Math.min(255, cut));
-
-        
-        
         const inkOf = darkBg ? (v) => v : (v) => 255 - v;
         let fgInk = 255;
         if (strokePixels > 0) {
@@ -116,7 +68,6 @@
                 }
             }
         }
-
         return {
             cut,
             darkBg,
@@ -124,7 +75,6 @@
             fgInk
         };
     }
-
     function makeMask(rgba, cut, darkBg) {
         const mask = new Uint8Array(rgba.length >> 2);
         for (let p = 0, i = 0; p < rgba.length; p += 4, i++) {
@@ -135,11 +85,6 @@
         }
         return mask;
     }
-
-    
-    
-    
-
     function projectColumns(mask, w, h) {
         const acc = new Float64Array(w);
         for (let y = 0; y < h; y++) {
@@ -148,7 +93,6 @@
         }
         return acc;
     }
-
     function projectRows(mask, w, h) {
         const acc = new Float64Array(h);
         for (let y = 0; y < h; y++) {
@@ -159,9 +103,6 @@
         }
         return acc;
     }
-
-    
-    
     function findPitch(proj, minLag, maxLag) {
         const score = new Float64Array(maxLag + 1);
         let bestLag = minLag;
@@ -187,10 +128,6 @@
         }
         return bestLag;
     }
-
-    
-    
-    
     function findPhase(proj, pitch) {
         const inkAt = new Float64Array(pitch);
         let lo = Infinity;
@@ -218,8 +155,6 @@
         if (runLength === 0) return 0;
         return (runStart + (runLength >> 1)) % pitch;
     }
-
-    
     function refineGeometry(geom, mask) {
         const w = geom.imgW;
         const h = geom.imgH;
@@ -232,9 +167,6 @@
             rows: Math.floor((h - originY) / geom.cellH)
         });
     }
-
-    
-    
     function inkSpan(colProj, rowProj) {
         function span(proj, fraction) {
             let peak = 0;
@@ -252,8 +184,6 @@
         const [y0, y1] = span(rowProj, 0.02);
         return { x0, x1, y0, y1 };
     }
-
-    
     function areaFromInk(geom) {
         const box = geom.inkBox;
         const clamp = (v, max) => Math.max(0, Math.min(max - 1, v));
@@ -268,17 +198,14 @@
             rows: row1 - row0 + 1
         };
     }
-
     function measureGrid(px, w, h) {
         const tone = scanTone(px);
         const mask = makeMask(px, tone.cut, tone.darkBg);
-
         let ink = 0;
         for (let i = 0; i < mask.length; i++) ink += mask[i];
         if (ink === 0 || ink > mask.length * 0.6) {
             throw new Error('No text detected on screen; is the remote machine at a text terminal?');
         }
-
         const colProj = projectColumns(mask, w, h);
         const rowProj = projectRows(mask, w, h);
         const cellW = findPitch(colProj, CELL_W_LIMITS[0], CELL_W_LIMITS[1]);
@@ -287,7 +214,6 @@
             cellH < CELL_H_LIMITS[0] || cellH > CELL_H_LIMITS[1]) {
             throw new Error('Grid detection failed (cell ' + cellW + 'x' + cellH + '); is the remote machine at a text terminal?');
         }
-
         const inkBox = inkSpan(colProj, rowProj);
         return refineGeometry({
             imgW: w,
@@ -301,13 +227,6 @@
             inkBox
         }, mask);
     }
-
-    
-    
-    
-
-    
-    
     function cropCell(mask, w, x0, y0, cw, ch) {
         const rows = new Array(ch);
         for (let y = 0; y < ch; y++) {
@@ -320,16 +239,11 @@
         }
         return rows;
     }
-
     function inkCount(rows) {
         let n = 0;
         for (let i = 0; i < rows.length; i++) n += popcnt(rows[i]);
         return n;
     }
-
-    
-    
-    
     function locateReference(mask, w, geom) {
         const sampleCount = Math.min(SEGMENT_A.count, SEGMENT_B.count);
         const cache = [];
@@ -356,16 +270,13 @@
             }
             return close / sampleCount > 0.9;
         };
-
         for (let r = 0; r + 3 < geom.rows; r++) {
             if (filled(r) < sampleCount - 4 || filled(r + 1) < sampleCount - 4) continue;
             if (alike(r, r + 1)) continue;
             if (!alike(r, r + 2) || !alike(r + 1, r + 3)) continue;
-            
             const firstBlankR = inkCount(rowCells(r)[0]) === 0;
             const firstBlankNext = inkCount(rowCells(r + 1)[0]) === 0;
             if (firstBlankR === firstBlankNext) continue;
-
             const aStart = firstBlankR ? r : r + 1;
             const bStart = firstBlankR ? r + 1 : r;
             const repeats = (start) => {
@@ -377,7 +288,6 @@
         }
         return null;
     }
-
     function learnGlyphs(px, w, h, lattice) {
         if (w !== lattice.imgW || h !== lattice.imgH) {
             throw new Error('Video resolution changed during calibration');
@@ -390,22 +300,16 @@
             throw new Error('Remote terminal is too narrow (' + area.cols +
                 ' columns, need ' + SEGMENT_A.count + ')');
         }
-
         const reference = locateReference(mask, w, geom);
         if (!reference) {
             throw new Error('Could not locate the reference character grid on screen');
         }
-
-        
-        
         const holdOut = (rows) => (rows.length > 1 ? rows.pop() : -1);
         const verifyA = holdOut(reference.aRows);
         const verifyB = holdOut(reference.bRows);
-
         const cw = geom.cellW;
         const ch = geom.cellH;
         const glyphs = {};
-
         const recordSegment = (rows, firstCode, count) => {
             for (let c = 0; c < count; c++) {
                 const votes = new Uint16Array(cw * ch);
@@ -432,10 +336,7 @@
         };
         recordSegment(reference.aRows, SEGMENT_A.first, SEGMENT_A.count);
         recordSegment(reference.bRows, SEGMENT_B.first, SEGMENT_B.count);
-
         const calibration = Object.assign({ version: 2 }, geom, { area, glyphs });
-
-        
         const text = new Renderer(calibration).render(px, w, h);
         let hits = 0;
         let total = 0;
@@ -448,16 +349,8 @@
         };
         checkRow(verifyA, SEGMENT_A.first, SEGMENT_A.count);
         checkRow(verifyB, SEGMENT_B.first, SEGMENT_B.count);
-
         return { calibration, accuracy: total ? hits / total : 1 };
     }
-
-    
-    
-    
-
-    
-    
     function paletteIndex(r, g, b) {
         const peak = Math.max(r, g, b);
         const low = Math.min(r, g, b);
@@ -466,11 +359,6 @@
         const level = (v) => Math.min(3, Math.round(v * gain / 85));
         return (level(r) << 4) | (level(g) << 2) | level(b);
     }
-
-    
-    
-    
-
     function growBitmap(src, srcStart, dst, dstStart, height, mask) {
         for (let y = 0; y < height; y++) {
             let bits = 0;
@@ -482,13 +370,11 @@
             dst[dstStart + y] = bits & mask;
         }
     }
-
     function Renderer(cal) {
         this.cal = cal;
         const ch = cal.cellH;
         const widthMask = (1 << cal.cellW) - 1;
         const codes = Object.keys(cal.glyphs).map(Number).sort((a, b) => a - b);
-
         this.codes = Uint8Array.from(codes);
         this.tpl = new Uint32Array(codes.length * ch);
         this.dtpl = new Uint32Array(codes.length * ch);
@@ -497,7 +383,6 @@
             for (let y = 0; y < ch; y++) this.tpl[i * ch + y] = (rows[y] || 0) >>> 0;
             growBitmap(this.tpl, i * ch, this.dtpl, i * ch, ch, widthMask);
         });
-
         this.full = widthMask;
         this.cell = new Uint32Array(ch);
         this.dcell = new Uint32Array(ch);
@@ -507,12 +392,6 @@
         this.tol = 0;
         this.prevRows = null;
     }
-
-    
-    
-    
-    
-    
     Renderer.prototype.match = function (cell, tolWeight) {
         const ch = this.cal.cellH;
         const tpl = this.tpl;
@@ -520,14 +399,11 @@
         const count = this.codes.length;
         const dcell = this.dcell;
         const tw = tolWeight || 2;
-
         growBitmap(cell, 0, dcell, 0, ch, this.full);
-
         let bestIdx = 0;
         let bestScore = Infinity;
         let bestExact = 0;
         let bestTol = 0;
-
         for (let i = 0; i < count; i++) {
             const base = i * ch;
             let exact = 0;
@@ -548,32 +424,18 @@
                 if (score === 0) break;
             }
         }
-
         this.dist = bestExact;
         this.tol = bestTol;
         return this.codes[bestIdx];
     };
-
-    
-    
-    
     Renderer.prototype.goodMatch = function (ink) {
         return this.dist <= Math.floor(ink / 3) || this.tol <= Math.max(1, Math.floor(ink / 8));
     };
-
-    
-    
-    
-    
-    
-    
-    
     Renderer.prototype.matchInverse = function (px, w, x0, y0, cell, barLevel) {
         const cal = this.cal;
         const cw = cal.cellW;
         const ch = cal.cellH;
         const dark = cal.dark;
-
         let r0 = -1;
         let r1 = -1;
         for (let y = 0; y < ch; y++) {
@@ -593,8 +455,6 @@
             }
         }
         if (r0 < 0 || c0 < 0) return -1;
-
-        
         const levels = this.levels;
         for (let y = r0; y <= r1; y++) {
             const row = y * cw;
@@ -606,20 +466,17 @@
                 levels[row + x] = dark ? peek : 255 - peek;
             }
         }
-
         const cutInk = dark ? cal.threshold : 255 - cal.threshold;
         const bgInk = cal.bgLevel !== undefined ? cal.bgLevel : 0;
         const fgInk = cal.fgLevel !== undefined ? cal.fgLevel : 2 * cutInk - bgInk;
         const proportional = Math.max(0.2, Math.min(0.8,
             (cutInk - bgInk) / Math.max(1, fgInk - bgInk)));
-
         const out = this.inv;
         let anyInk = false;
         let bestCode = -1;
         let bestScore = Infinity;
         let bestExact = 0;
         let bestTol = 0;
-
         for (const ratio of [proportional, 0.25, 0.5, 0.7]) {
             const limit = barLevel - ratio * (barLevel - bgInk);
             out.fill(0);
@@ -635,7 +492,6 @@
             }
             if (ink === 0) continue;
             anyInk = true;
-
             const code = this.match(out, INVERSE_TOL_WEIGHT);
             if (code !== 32 && !this.goodMatch(ink)) continue;
             const score = this.dist + INVERSE_TOL_WEIGHT * this.tol;
@@ -647,7 +503,6 @@
                 if (this.tol === 0 && this.dist <= (ink >> 3)) break;
             }
         }
-
         if (!anyInk) {
             this.dist = 0;
             this.tol = 0;
@@ -657,15 +512,10 @@
         this.tol = bestTol;
         return bestCode;
     };
-
-    
-    
-    
     Renderer.prototype.stripEdges = function (cell, out) {
         const cw = this.cal.cellW;
         const ch = this.cal.cellH;
         for (let y = 0; y < ch; y++) out[y] = cell[y];
-
         let trimmed = false;
         const rowSolid = (y) => popcnt(out[y]) * 4 >= cw * 3;
         const rowMargin = ch >> 2;
@@ -677,7 +527,6 @@
             out[y] = 0;
             trimmed = true;
         }
-
         const colSolid = (x) => {
             let n = 0;
             for (let y = 0; y < ch; y++) n += (out[y] >>> x) & 1;
@@ -687,7 +536,6 @@
         const colMargin = cw >> 2;
         for (let x = 0; x < colMargin && colSolid(x); x++) dropColumns |= 1 << x;
         for (let x = cw - 1; x >= cw - colMargin && colSolid(x); x--) dropColumns |= 1 << x;
-
         if (!trimmed && !dropColumns) return -1;
         let ink = 0;
         for (let y = 0; y < ch; y++) {
@@ -696,11 +544,6 @@
         }
         return ink;
     };
-
-    
-    
-    
-    
     Renderer.prototype.render = function (px, w, h) {
         const cal = this.cal;
         if (w !== cal.imgW || h !== cal.imgH) {
@@ -717,7 +560,6 @@
         const dark = cal.dark;
         const total = cols * rows;
         const cellArea = cw * ch;
-
         if (!this.prevRows) {
             this.prevRows = new Uint32Array(total * ch);
             this.prevChars = new Uint8Array(total);
@@ -732,7 +574,6 @@
         const flags = new Uint8Array(total);
         const cell = this.cell;
         const scratch = this.inv;
-
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
                 const idx = r * cols + c;
@@ -743,7 +584,6 @@
                 let sumG = 0;
                 let sumB = 0;
                 let sumPeak = 0;
-
                 for (let y = 0; y < ch; y++) {
                     let p = ((oy + r * ch + y) * w + ox + c * cw) * 4;
                     let bits = 0;
@@ -766,7 +606,6 @@
                     cell[y] = bits;
                     if (unchanged && prevRows[cacheBase + y] !== bits) unchanged = false;
                 }
-
                 colors[idx] = ink ? paletteIndex(sumR / ink, sumG / ink, sumB / ink) : DEFAULT_COLOR;
                 if (unchanged) {
                     chars[idx] = prevChars[idx];
@@ -774,13 +613,9 @@
                     continue;
                 }
                 for (let y = 0; y < ch; y++) prevRows[cacheBase + y] = cell[y];
-
                 let code = 32;
                 let inverse = 0;
-
                 if (ink * 2 > cellArea) {
-                    
-                    
                     const barLevel = dark ? sumPeak / ink : 255 - sumPeak / ink;
                     const invCode = this.matchInverse(px, w, ox + c * cw, oy + r * ch, cell, barLevel);
                     if (invCode >= 0) {
@@ -788,7 +623,6 @@
                         inverse = 1;
                     }
                 }
-
                 if (ink > 0 && !inverse) {
                     code = this.match(cell);
                     if (code !== 32 && !this.goodMatch(ink)) {
@@ -802,20 +636,15 @@
                         }
                     }
                 }
-
                 chars[idx] = code;
                 flags[idx] = inverse;
                 prevChars[idx] = code;
                 prevFlags[idx] = inverse;
             }
         }
-
         this.hasPrev = true;
         return { cols, rows, chars, colors, flags };
     };
-
-    
-    
     function textOf(grid, c0, r0, c1, r1) {
         const lines = [];
         for (let r = r0; r < r1; r++) {
@@ -828,7 +657,6 @@
         while (lines.length && lines[0] === '') lines.shift();
         return lines.join('\n');
     }
-
     root.KvmTermEngine = {
         LATTICE_CMD,
         REFERENCE_CMD,
@@ -838,18 +666,11 @@
         Renderer,
         textOf
     };
-
-    
-    
-    
-
     const inWorker = typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope;
     if (!inWorker) return;
-
     let workerRenderer = null;
     let frameCanvas = null;
     let frameCtx = null;
-
     root.onmessage = function (event) {
         const msg = event.data;
         if (msg.type === 'calibration') {
@@ -857,7 +678,6 @@
             return;
         }
         if (msg.type !== 'frame') return;
-
         try {
             if (!workerRenderer) throw new Error('Not calibrated');
             let px;

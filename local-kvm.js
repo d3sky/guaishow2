@@ -1,18 +1,3 @@
-/*
-    usb_kvm — browser-side USB KVM client.
-
-    Sections:
-      * serial link (Web Serial in browsers, Go bridge in the desktop shell)
-      * CH9329 HID packet encoder / controller
-      * pointer + keyboard forwarding, Stacked Keys
-      * capture device selection, video/audio stream startup
-      * display preferences, video device preview, sharpening pipeline
-*/
-
-
-
-
-
 let serialPort = null;
 let serialReader = null;
 let serialWriter = null;
@@ -21,69 +6,48 @@ let selectingSerialPort = false;
 let productId = "Generic";
 let rtsAsserted = false;
 let goSerialEventsBound = false;
-
 let relativeMouseEnabled = false;
 let relativeMouseSensitivity = 1.0;
 let ctrlCmdSwapEnabled = false;
-
 let stackKeysEnabled = true;
 let stackKeyToggleCode = 'ShiftRight';
 let stackKeyLongPressMs = 1000;
-
 let invertScrollEnabled = false;
 let scrollSensitivity = 2;
-let askOnPasteEnabled = false;
-
+let askOnPasteEnabled = true;
 let audioEnabled = true;
 let extraGain = 1.0;
 let showLocalCursor = true;
 let circleCursorEnabled = true;
 let imageSharpeningEnabled = false;
-
 let captureResolutionOverride = 'auto';
 let captureFrameRateOverride = 'auto';
 let captureModeUiSilent = false;
 let videoCaptureOngoing = true;
-
 let videoDeviceOverride = 'auto';
 let pendingVideoDeviceId = 'auto';
 let videoDevicePreviewStream = null;
 let videoPreviewStatusKey = '';
-
 (function () {
     'use strict';
-
-    
-    
-    
-
     const byId = (id) => document.getElementById(id);
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const i18nText = (key, fallback) => (window.I18N ? window.I18N.t(key) : fallback);
-
     function notify(message, extra) {
         if (typeof window.$ !== 'function') return;
         window.$('body').toast(Object.assign({ message: message }, extra || {}));
     }
-
     function rawToast(options) {
         if (typeof window.$ !== 'function') return;
         window.$.toast(options);
     }
-
     function saveSettingsIfAvailable() {
         if (typeof window.saveSettingsToLocalStorage === 'function') {
             window.saveSettingsToLocalStorage();
         }
     }
-
-    
-    
-    
-
     const HID_SERIAL_FILTERS = [{ usbVendorId: 6790, usbProductId: 29987 }];
     const LAST_PORT_KEY = 'usb_kvm_last_serial_port';
-
     function isUsbKvmSerialPort(port) {
         if (port && port._go) return true; 
         try {
@@ -94,7 +58,6 @@ let videoPreviewStatusKey = '';
             return false;
         }
     }
-
     function getSavedSerialPortPath() {
         try {
             const raw = localStorage.getItem(LAST_PORT_KEY);
@@ -108,25 +71,21 @@ let videoPreviewStatusKey = '';
             return '';
         }
     }
-
     function saveLastSerialPortPath(path) {
         if (!path) return;
         try {
             localStorage.setItem(LAST_PORT_KEY, JSON.stringify({ path: String(path) }));
         } catch (_) {}
     }
-
     function clearLastSerialPortPath() {
         try {
             localStorage.removeItem(LAST_PORT_KEY);
         } catch (_) {}
     }
-
     function hasGoSerialBackend() {
         return !!(window.go && window.go.main && window.go.main.App &&
             typeof window.go.main.App.ListSerialPorts === 'function');
     }
-
     function decodeGoSerialPayload(payload) {
         if (!payload) return null;
         if (payload instanceof Uint8Array) return payload;
@@ -143,7 +102,6 @@ let videoPreviewStatusKey = '';
         }
         return null;
     }
-
     function bindGoSerialEvents() {
         if (goSerialEventsBound || !hasGoSerialBackend() ||
             !window.runtime || typeof window.runtime.EventsOn !== 'function') {
@@ -156,12 +114,10 @@ let videoPreviewStatusKey = '';
             for (let i = 0; i < bytes.length; i++) serialReadBuffer.push(bytes[i]);
         });
     }
-
     function getSelectedBaudrate() {
         const checked = document.querySelector('input[name="baudrate"]:checked');
         return checked ? parseInt(checked.value) : 115200;
     }
-
     function updateSelectedPortDisplay(port) {
         const label = byId('uk-selected-port');
         if (!label) return;
@@ -176,8 +132,6 @@ let videoPreviewStatusKey = '';
             label.textContent = i18nText('menu.disconnected', '未连接');
         }
     }
-
-    
     function updateRtsButton() {
         const btn = byId('uk-btn-toggle-rts');
         if (!btn) return;
@@ -202,7 +156,6 @@ let videoPreviewStatusKey = '';
             btn.title = 'USB端口已连接回本地';
         }
     }
-
     async function toggleRts() {
         if (!serialPort) {
             notify('<i class="warning icon"></i> ' + I18N.t('serial.notConnected'));
@@ -223,7 +176,6 @@ let videoPreviewStatusKey = '';
             notify('<i class="warning icon"></i> ' + I18N.t('serial.rtsFailed'));
         }
     }
-
     function serialPortLabel(port) {
         if (port && port._go) {
             return {
@@ -244,19 +196,16 @@ let videoPreviewStatusKey = '';
         } catch (_) {}
         return { title: I18N.t('serial.authorizedTitle'), meta: I18N.t('serial.clickToConnect') };
     }
-
     function hideSerialChooseModal() {
         const modal = byId('uk-serial-choose-modal');
         if (!modal) return;
         modal.style.display = 'none';
         modal.setAttribute('aria-hidden', 'true');
     }
-
     async function refreshSerialChooseList() {
         const list = byId('uk-serial-choose-list');
         const empty = byId('uk-serial-choose-empty');
         if (!list) return [];
-
         list.innerHTML = '';
         let ports = [];
         try {
@@ -273,13 +222,11 @@ let videoPreviewStatusKey = '';
         } catch (e) {
             console.warn('list serial ports failed:', e);
         }
-
         if (!ports.length) {
             if (empty) empty.style.display = '';
             return ports;
         }
         if (empty) empty.style.display = 'none';
-
         ports.forEach((port, index) => {
             const label = serialPortLabel(port);
             const item = document.createElement('button');
@@ -302,7 +249,6 @@ let videoPreviewStatusKey = '';
         });
         return ports;
     }
-
     async function showSerialChooseModal() {
         const modal = byId('uk-serial-choose-modal');
         if (!modal) return requestSerialPortNative();
@@ -311,15 +257,12 @@ let videoPreviewStatusKey = '';
         modal.style.display = 'flex';
         modal.setAttribute('aria-hidden', 'false');
     }
-
     async function openGoSerialPort(path) {
         bindGoSerialEvents();
         if (serialPort) await disconnectSerialPort({ clearSaved: false });
-
         const baudRate = getSelectedBaudrate();
         await window.go.main.App.SerialOpen(path, baudRate);
         await window.go.main.App.SerialSetRTS(false);
-
         serialPort = {
             _go: true,
             path: path,
@@ -339,7 +282,6 @@ let videoPreviewStatusKey = '';
         saveLastSerialPortPath(path);
         updateSelectedPortDisplay(serialPort);
         updateRtsButton();
-
         const btn = byId('uk-select-serial-port');
         if (btn) btn.classList.add('negative');
         const icon = document.querySelector('#uk-select-serial-port i');
@@ -347,7 +289,6 @@ let videoPreviewStatusKey = '';
         const label = byId('uk-selected-port');
         if (label) label.textContent = path;
     }
-
     function announceRemoteHidInit() {
         rawToast({
             message: I18N.t('serial.initRemoteHid'),
@@ -356,7 +297,6 @@ let videoPreviewStatusKey = '';
             displayTime: 800
         });
     }
-
     async function openSerialPortHandle(port) {
         try {
             if (port && port._go) {
@@ -367,7 +307,6 @@ let videoPreviewStatusKey = '';
                 }, 100);
                 return true;
             }
-
             if (serialPort) await disconnectSerialPort({ clearSaved: false });
             serialPort = port;
             await serialPort.open({ baudRate: getSelectedBaudrate() });
@@ -375,16 +314,13 @@ let videoPreviewStatusKey = '';
             serialWriter = serialPort.writable.getWriter();
             await serialPort.setSignals({ requestToSend: false });
             rtsAsserted = false;
-            
             saveLastSerialPortPath('web-serial');
             updateSelectedPortDisplay(serialPort);
             updateRtsButton();
-
             const btn = byId('uk-select-serial-port');
             if (btn) btn.classList.add('negative');
             const icon = document.querySelector('#uk-select-serial-port i');
             if (icon) icon.className = 'unlink icon';
-
             readSerialLoop();
             setTimeout(async () => {
                 announceRemoteHidInit();
@@ -405,8 +341,6 @@ let videoPreviewStatusKey = '';
             selectingSerialPort = false;
         }
     }
-
-    
     async function requestSerialPortNative() {
         if (hasGoSerialBackend()) {
             await refreshSerialChooseList();
@@ -427,17 +361,14 @@ let videoPreviewStatusKey = '';
             return false;
         }
     }
-
     async function requestSerialPort() {
         selectingSerialPort = true;
         await showSerialChooseModal();
     }
-
     function setupSerialChooseModal() {
         const cancelBtn = byId('uk-serial-choose-cancel-btn');
         const browseBtn = byId('uk-serial-choose-browse-btn');
         const modal = byId('uk-serial-choose-modal');
-
         if (cancelBtn) {
             cancelBtn.addEventListener('click', () => {
                 hideSerialChooseModal();
@@ -463,7 +394,6 @@ let videoPreviewStatusKey = '';
             });
         }
     }
-
     async function disconnectSerialPort(options) {
         const clearSaved = !options || options.clearSaved !== false;
         try {
@@ -482,7 +412,6 @@ let videoPreviewStatusKey = '';
                 }
             }
         } catch (_) {
-            
         }
         serialPort = null;
         serialReader = null;
@@ -491,12 +420,10 @@ let videoPreviewStatusKey = '';
         updateSelectedPortDisplay(null);
         updateRtsButton();
     }
-
     async function tryAutoConnectLastSerialPort() {
         if (serialPort || selectingSerialPort) return false;
         const saved = getSavedSerialPortPath();
         if (!saved) return false;
-
         selectingSerialPort = true;
         try {
             if (hasGoSerialBackend()) {
@@ -521,7 +448,6 @@ let videoPreviewStatusKey = '';
                 }
                 return !!opened;
             }
-
             if (navigator.serial && navigator.serial.getPorts) {
                 const ports = (await navigator.serial.getPorts()).filter(isUsbKvmSerialPort);
                 if (!ports.length) {
@@ -542,7 +468,6 @@ let videoPreviewStatusKey = '';
         }
         return false;
     }
-
     async function readSerialLoop() {
         while (serialPort && serialReader) {
             try {
@@ -556,7 +481,6 @@ let videoPreviewStatusKey = '';
             }
         }
     }
-
     async function sendSerial(data) {
         if (serialPort && serialPort._go) {
             const bytes = data instanceof Uint8Array ? Array.from(data) : Array.from(new Uint8Array(data));
@@ -566,12 +490,6 @@ let videoPreviewStatusKey = '';
         if (!serialWriter) throw new Error('Serial port not open');
         await serialWriter.write(data);
     }
-
-    
-    
-    
-
-    
     const HID_USAGE_BY_KEYCODE = {
         8: 0x2A, 9: 0x2B, 13: 0x28, 16: 0xE1, 17: 0xE0, 18: 0xE2, 19: 0x48, 20: 0x39,
         27: 0x29, 32: 0x2C, 33: 0x4B, 34: 0x4E, 35: 0x4D, 36: 0x4A, 37: 0x50, 38: 0x52,
@@ -583,8 +501,6 @@ let videoPreviewStatusKey = '';
         186: 0x33, 187: 0x2E, 188: 0x36, 189: 0x2D, 190: 0x37, 191: 0x38, 192: 0x35,
         219: 0x2F, 220: 0x31, 221: 0x30, 222: 0x34
     };
-
-    
     const MODIFIER_BITS = {
         17: [0x01, 0x10], 
         16: [0x02, 0x20], 
@@ -593,7 +509,6 @@ let videoPreviewStatusKey = '';
         92: [0x80, 0x80],
         93: [0x80, 0x80]
     };
-
     class HIDController {
         constructor() {
             this.hidState = {
@@ -608,11 +523,8 @@ let videoPreviewStatusKey = '';
             };
             this._queue = Promise.resolve();
             this._lease = null;
+            this._preferredModifierBits = {};
         }
-
-        
-        
-        
         async runExclusive(task) {
             if (this._lease) throw new Error('HID link is busy');
             const lease = {};
@@ -624,13 +536,11 @@ let videoPreviewStatusKey = '';
                 this._lease = null;
             }
         }
-
         calcChecksum(bytes) {
             let sum = 0;
             for (let i = 0; i < bytes.length; i++) sum = (sum + bytes[i]) & 0xFF;
             return sum;
         }
-
         async softReset() {
             if (!serialPort || !serialPort.readable || !serialPort.writable) {
                 throw new Error('Serial port not open');
@@ -639,7 +549,6 @@ let videoPreviewStatusKey = '';
             packet[5] = this.calcChecksum(packet.slice(0, 5));
             await this.sendPacketAndWait(packet, 0x0F);
         }
-
         sendPacketAndWait(packet, replyCmd, lease) {
             if (this._lease && lease !== this._lease) {
                 return Promise.resolve({ success: false, dropped: true });
@@ -649,16 +558,12 @@ let videoPreviewStatusKey = '';
             this._queue = result.catch(() => {});
             return result;
         }
-
-        
         async _exchange(packet, replyCmd) {
             const timeoutMs = 300;
             const okByte = replyCmd | 0x80;
             const errByte = replyCmd | 0xC0;
-
             serialReadBuffer = [];
             await sendSerial(new Uint8Array(packet));
-
             const started = Date.now();
             while (Date.now() - started < timeoutMs) {
                 const buf = serialReadBuffer;
@@ -671,7 +576,6 @@ let videoPreviewStatusKey = '';
                         if (i + total > buf.length) continue;
                         const last = i + total - 1;
                         if (buf[last] !== this.calcChecksum(buf.slice(i, last))) continue;
-
                         if (cmd === okByte) {
                             const data = buf.slice(i + 5, i + 5 + len);
                             buf.splice(0, i + total);
@@ -689,11 +593,9 @@ let videoPreviewStatusKey = '';
             serialReadBuffer = [];
             return { success: false, timeout: true };
         }
-
         _portReady() {
             return !!(serialPort && serialPort.readable && serialPort.writable);
         }
-
         async MouseMoveAbsolute(xLSB, xMSB, yLSB, yMSB) {
             if (!this._portReady()) return;
             const packet = [
@@ -705,10 +607,8 @@ let videoPreviewStatusKey = '';
             packet[12] = this.calcChecksum(packet.slice(0, 12));
             await this.sendPacketAndWait(packet, 0x04);
         }
-
         async MouseMoveRelative(dx, dy, wheel) {
             if (!this._portReady()) return;
-            
             if (dx === 0x80) dx = 0x81;
             if (dy === 0x80) dy = 0x81;
             const packet = [
@@ -719,7 +619,6 @@ let videoPreviewStatusKey = '';
             packet[10] = this.calcChecksum(packet.slice(0, 10));
             await this.sendPacketAndWait(packet, 0x05);
         }
-
         async _freshMouseReport() {
             if (this.Config.AbsoluteMode) {
                 const pos = this.hidState.MousePosition;
@@ -729,7 +628,6 @@ let videoPreviewStatusKey = '';
                 await this.MouseMoveRelative(0, 0, 0);
             }
         }
-
         async MouseButtonPress(button) {
             if (button === 0x01) this.hidState.MouseButtons |= 0x01;
             else if (button === 0x02) this.hidState.MouseButtons |= 0x02;
@@ -737,7 +635,6 @@ let videoPreviewStatusKey = '';
             else throw new Error('invalid opcode for mouse button press');
             await this._freshMouseReport();
         }
-
         async MouseButtonRelease(button) {
             if (button === 0x00) this.hidState.MouseButtons = 0x00;
             else if (button === 0x01) this.hidState.MouseButtons &= ~0x01;
@@ -746,7 +643,6 @@ let videoPreviewStatusKey = '';
             else throw new Error('invalid opcode for mouse button release');
             await this._freshMouseReport();
         }
-
         async MouseScroll(tilt) {
             if (tilt === 0) return;
             const wheel = tilt < 0
@@ -754,29 +650,63 @@ let videoPreviewStatusKey = '';
                 : 0xFF - this.Config.ScrollSensitivity;
             await this.MouseMoveRelative(0, 0, wheel);
         }
-
         modifierBitFor(keycode, isRight) {
             const pair = MODIFIER_BITS[keycode];
             if (!pair) return 0;
             return isRight ? pair[1] : pair[0];
         }
-
+        _modifierFamilyBits(keycode) {
+            const pair = MODIFIER_BITS[keycode];
+            return pair ? (pair[0] | pair[1]) : 0;
+        }
+        _modifierFamily(keycode) {
+            if (keycode === 17) return 'ctrl';
+            if (keycode === 16) return 'shift';
+            if (keycode === 18) return 'alt';
+            if (keycode === 91 || keycode === 92 || keycode === 93) return 'gui';
+            return '';
+        }
+        syncModifiersFromEvent(e) {
+            const families = [
+                { flag: 'ctrlKey', code: 17 },
+                { flag: 'shiftKey', code: 16 },
+                { flag: 'altKey', code: 18 },
+                { flag: 'metaKey', code: 91 }
+            ];
+            const altGraph = typeof e.getModifierState === 'function' && e.getModifierState('AltGraph');
+            let modkey = this.hidState.Modkey;
+            for (const fam of families) {
+                if (fam.flag === 'altKey' && altGraph) continue;
+                const hidCode = swapCtrlCmd(fam.code);
+                const owned = this._modifierFamilyBits(hidCode);
+                if (!owned) continue;
+                if (e[fam.flag]) {
+                    if ((modkey & owned) === 0) {
+                        modkey |= (this._preferredModifierBits || {})[this._modifierFamily(hidCode)] ||
+                            MODIFIER_BITS[hidCode][0] || owned;
+                    }
+                } else {
+                    modkey &= ~owned;
+                }
+            }
+            if (modkey === this.hidState.Modkey) return false;
+            this.hidState.Modkey = modkey;
+            return true;
+        }
         async SetModifierKey(keycode, isRight) {
             const bit = this.modifierBitFor(keycode, isRight);
             if (!bit) throw new Error('Not a modifier key');
+            const family = this._modifierFamily(keycode);
+            if (family) this._preferredModifierBits[family] = bit;
             this.hidState.Modkey |= bit;
             await this.keyboardSendKeyCombinations();
         }
-
         async UnsetModifierKey(keycode, isRight) {
             const bit = this.modifierBitFor(keycode, isRight);
             if (!bit) throw new Error('Not a modifier key');
             this.hidState.Modkey &= ~bit;
             await this.keyboardSendKeyCombinations();
         }
-
-        
-        
         async ReleaseAllKeys() {
             const held = this.hidState.Modkey !== 0 ||
                 this.hidState.KeyboardButtons.some((v) => v !== 0);
@@ -788,7 +718,6 @@ let videoPreviewStatusKey = '';
                 await this.keyboardSendKeyCombinations();
             } catch (_) {}
         }
-
         async SendKeyboardPress(keycode) {
             const usage = this.javaScriptKeycodeToHIDOpcode(keycode);
             if (usage === 0x00) throw new Error('Unsupported keycode: ' + keycode);
@@ -799,7 +728,6 @@ let videoPreviewStatusKey = '';
             keys[slot] = usage;
             await this.keyboardSendKeyCombinations();
         }
-
         async SendKeyboardRelease(keycode) {
             const usage = this.javaScriptKeycodeToHIDOpcode(keycode);
             if (usage === 0x00) throw new Error('Unsupported keycode: ' + keycode);
@@ -809,7 +737,6 @@ let videoPreviewStatusKey = '';
             keys[slot] = 0x00;
             await this.keyboardSendKeyCombinations();
         }
-
         async keyboardSendKeyCombinations() {
             const packet = [0x57, 0xAB, 0x00, 0x02, 0x08, this.hidState.Modkey, 0x00,
                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
@@ -819,7 +746,6 @@ let videoPreviewStatusKey = '';
             packet[13] = this.calcChecksum(packet.slice(0, 13));
             await this.sendPacketAndWait(packet, 0x02);
         }
-
         javaScriptKeycodeToHIDOpcode(keycode) {
             if (keycode >= 65 && keycode <= 90) return keycode - 65 + 0x04;      
             if (keycode >= 49 && keycode <= 57) return keycode - 49 + 0x1E;      
@@ -827,26 +753,18 @@ let videoPreviewStatusKey = '';
             return HID_USAGE_BY_KEYCODE[keycode] || 0x00;
         }
     }
-
     const controller = new HIDController();
     const touchLayer = document.getElementById('uk-touchscreen');
-
-    
-    
-    
-
     function resizeTouchscreenToVideo() {
         const video = byId('uk-video');
         const layer = byId('uk-touchscreen');
         if (!video || !layer) return;
-
         const rect = video.getBoundingClientRect();
         const resolution = getResolutionFromCurrentStream();
         let aspect = 16 / 9;
         if (resolution && resolution.width && resolution.height) {
             aspect = resolution.width / resolution.height;
         }
-
         let width;
         let height;
         let left;
@@ -862,7 +780,6 @@ let videoPreviewStatusKey = '';
             left = rect.left;
             top = rect.top + (rect.height - height) / 2;
         }
-
         layer.style.position = 'absolute';
         layer.style.left = left + 'px';
         layer.style.top = top + 'px';
@@ -871,14 +788,8 @@ let videoPreviewStatusKey = '';
         layer.width = width;
         layer.height = height;
     }
-
-    
-    
-    
-
     const mousePump = { active: false, absPending: false, dx: 0, dy: 0 };
     const toSignedByte = (v) => Math.max(-127, Math.min(127, v));
-
     async function flushMouseMoves() {
         if (mousePump.active) return;
         mousePump.active = true;
@@ -901,20 +812,17 @@ let videoPreviewStatusKey = '';
             mousePump.active = false;
         }
     }
-
     function bindPointerEvents() {
         touchLayer.addEventListener('mousedown', async (e) => {
             if (e.button === 0) await controller.MouseButtonPress(0x01);
             else if (e.button === 2) await controller.MouseButtonPress(0x02);
             else if (e.button === 1) await controller.MouseButtonPress(0x03);
         });
-
         touchLayer.addEventListener('mouseup', async (e) => {
             if (e.button === 0) await controller.MouseButtonRelease(0x01);
             else if (e.button === 2) await controller.MouseButtonRelease(0x02);
             else if (e.button === 1) await controller.MouseButtonRelease(0x03);
         });
-
         touchLayer.addEventListener('mousemove', (e) => {
             if (controller.Config.AbsoluteMode) {
                 const rect = touchLayer.getBoundingClientRect();
@@ -924,7 +832,6 @@ let videoPreviewStatusKey = '';
                 controller.hidState.MousePosition.y = Math.round(fy * 4095);
                 mousePump.absPending = true;
             } else {
-                
                 mousePump.dx = Math.max(-1024, Math.min(1024,
                     mousePump.dx + Math.round(e.movementX * relativeMouseSensitivity)));
                 mousePump.dy = Math.max(-1024, Math.min(1024,
@@ -932,23 +839,18 @@ let videoPreviewStatusKey = '';
             }
             flushMouseMoves().catch(() => {});
         });
-
         touchLayer.addEventListener('contextmenu', (e) => e.preventDefault());
-
         touchLayer.addEventListener('wheel', async (e) => {
             e.preventDefault();
             let tilt = e.deltaY > 0 ? scrollSensitivity : -scrollSensitivity;
             if (invertScrollEnabled) tilt = -tilt;
             await controller.MouseScroll(tilt);
         });
-
         touchLayer.addEventListener('click', () => {
             if (!controller.Config.AbsoluteMode && document.pointerLockElement !== touchLayer) {
                 touchLayer.requestPointerLock();
             }
         });
-
-        
         touchLayer.addEventListener('click', () => {
             if (!serialPort && !selectingSerialPort) {
                 selectingSerialPort = true;
@@ -956,25 +858,18 @@ let videoPreviewStatusKey = '';
             }
         });
     }
-
-    
-    
-    
-
     function swapCtrlCmd(keyCode) {
         if (!ctrlCmdSwapEnabled) return keyCode;
         if (keyCode === 17) return 91;
         if (keyCode === 91 || keyCode === 92 || keyCode === 93) return 17;
         return keyCode;
     }
-
     function isModifierKeyEvent(e) {
         return e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' ||
             e.key === 'Meta' || e.key === 'OS' ||
             e.code === 'MetaLeft' || e.code === 'MetaRight' ||
             e.code === 'OSLeft' || e.code === 'OSRight';
     }
-
     function modifierKeyCodeFromEvent(e) {
         if (e.code === 'MetaRight' || e.code === 'OSRight') return 92;
         if (e.code === 'MetaLeft' || e.code === 'OSLeft') return 91;
@@ -983,31 +878,23 @@ let videoPreviewStatusKey = '';
         }
         return e.keyCode;
     }
-
     function isModifierKeyName(key) {
         return key === 'Control' || key === 'Shift' || key === 'Alt' || key === 'Meta' || key === 'OS';
     }
-
     function isTypingInInput(e) {
         const target = e.target;
         if (!target) return false;
         const tag = target.tagName;
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!target.isContentEditable;
     }
-
     function isRightHandLocation(location) {
         return location === 2; 
     }
-
     function escapeHtml(value) {
         const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
         return String(value).replace(/[&<>"']/g, (ch) => entities[ch]);
     }
-
-    
-
     const MAX_STACKED_REGULAR_KEYS = 6;
-
     const stackState = {
         active: false,
         keys: [],              
@@ -1017,7 +904,6 @@ let videoPreviewStatusKey = '';
         modifierForwarded: false,
         forwardInfo: null      
     };
-
     function formatStackKeyLabel(e) {
         const right = isRightHandLocation(e.location);
         switch (e.key) {
@@ -1040,7 +926,6 @@ let videoPreviewStatusKey = '';
         if (typeof e.key === 'string' && e.key.length === 1) return e.key.toUpperCase();
         return e.key;
     }
-
     function renderStackedKeys() {
         const host = byId('uk-stacked-keys-display');
         if (!host) return;
@@ -1052,7 +937,6 @@ let videoPreviewStatusKey = '';
             '<div class="stacked-keys-chips">' + chips + '</div>' +
             '<div class="stacked-keys-hint">' + I18N.t('stacked.hint') + '</div>';
     }
-
     function showStackTrigger(duration) {
         const indicator = byId('uk-stack-trigger-indicator');
         if (!indicator) return;
@@ -1065,7 +949,6 @@ let videoPreviewStatusKey = '';
         bar.style.transition = 'width ' + duration + 'ms linear';
         bar.style.width = '100%';
     }
-
     function hideStackTrigger() {
         const indicator = byId('uk-stack-trigger-indicator');
         if (!indicator) return;
@@ -1076,7 +959,6 @@ let videoPreviewStatusKey = '';
             bar.style.width = '0%';
         }
     }
-
     function enterStackMode() {
         stackState.active = true;
         stackState.keys = [];
@@ -1084,7 +966,6 @@ let videoPreviewStatusKey = '';
         const host = byId('uk-stacked-keys-display');
         if (host) host.style.display = 'flex';
     }
-
     async function exitStackMode(send) {
         const keys = stackState.keys.slice();
         stackState.active = false;
@@ -1094,7 +975,6 @@ let videoPreviewStatusKey = '';
         if (host) host.style.display = 'none';
         if (send && keys.length) await sendStackedKeys(keys);
     }
-
     function addStackedKey(e) {
         const modifier = isModifierKeyName(e.key);
         if (!modifier) {
@@ -1113,12 +993,10 @@ let videoPreviewStatusKey = '';
         });
         renderStackedKeys();
     }
-
     function undoStackedKey() {
         stackState.keys.pop();
         renderStackedKeys();
     }
-
     async function sendStackedKeys(keys) {
         if (!controller) return;
         const modifiers = keys.filter((k) => k.isModifier);
@@ -1148,7 +1026,6 @@ let videoPreviewStatusKey = '';
             }
         }
     }
-
     async function forwardToggleKeyTap(e) {
         if (!controller) return;
         try {
@@ -1162,21 +1039,15 @@ let videoPreviewStatusKey = '';
                 await controller.SendKeyboardRelease(e.keyCode);
             }
         } catch (_) {
-            
         }
     }
-
     function handleStackKeydown(e) {
         if (!stackKeysEnabled) return false;
-
         if (e.code === stackKeyToggleCode) {
             e.preventDefault();
             if (stackState.toggleDown) return true; 
             stackState.toggleDown = true;
-
             if (!stackState.active && stackKeyLongPressMs > 0) {
-                
-                
                 if (isModifierKeyName(e.key) && controller) {
                     stackState.modifierForwarded = true;
                     stackState.forwardInfo = {
@@ -1203,7 +1074,6 @@ let videoPreviewStatusKey = '';
             }
             return true;
         }
-
         if (stackState.active) {
             e.preventDefault();
             if (e.repeat) return true;
@@ -1214,10 +1084,8 @@ let videoPreviewStatusKey = '';
         }
         return false;
     }
-
     function handleStackKeyup(e) {
         if (!stackKeysEnabled) return false;
-
         if (e.code === stackKeyToggleCode) {
             e.preventDefault();
             stackState.toggleDown = false;
@@ -1226,13 +1094,10 @@ let videoPreviewStatusKey = '';
                 stackState.holdTimer = null;
             }
             hideStackTrigger();
-
             if (stackState.active) {
                 if (stackState.enteredByHold) {
-                    
                     stackState.enteredByHold = false;
                 } else {
-                    
                     exitStackMode(true);
                 }
             } else if (stackKeyLongPressMs === 0) {
@@ -1249,14 +1114,12 @@ let videoPreviewStatusKey = '';
             }
             return true;
         }
-
         if (stackState.active) {
             e.preventDefault();
             return true; 
         }
         return false;
     }
-
     function setStackKeysEnabled(enabled) {
         stackKeysEnabled = !!enabled;
         if (stackKeysEnabled) return;
@@ -1269,27 +1132,22 @@ let videoPreviewStatusKey = '';
         stackState.toggleDown = false;
         stackState.modifierForwarded = false;
     }
-
     function setStackKeyToggle(code) {
         if (typeof code === 'string' && code.length > 0) stackKeyToggleCode = code;
         if (stackState.active) exitStackMode(false);
     }
-
     function setStackKeyLongPress(seconds) {
         let s = parseFloat(seconds);
         if (isNaN(s) || s < 0) s = 0;
         stackKeyLongPressMs = Math.round(s * 1000);
     }
-
     function releaseKeysOnBlur() {
         if (controller) controller.ReleaseAllKeys();
     }
-
     function bindKeyboardEvents() {
         window.addEventListener('keydown', async (e) => {
             if (isTypingInInput(e)) return;
             if (handleStackKeydown(e)) return;
-            
             if ((e.ctrlKey || e.metaKey) && e.key === 'v') return;
             try {
                 e.preventDefault();
@@ -1297,18 +1155,15 @@ let videoPreviewStatusKey = '';
                     await controller.SetModifierKey(
                         swapCtrlCmd(modifierKeyCodeFromEvent(e)), isRightHandLocation(e.location));
                 } else {
+                    controller.syncModifiersFromEvent(e);
                     await controller.SendKeyboardPress(e.keyCode);
                 }
             } catch (_) {
-                
             }
         });
-
         window.addEventListener('keyup', async (e) => {
             const modifierEvent = isModifierKeyEvent(e);
             const typing = isTypingInInput(e);
-            
-            
             if (typing && !modifierEvent) return;
             if (!typing && handleStackKeyup(e)) return;
             if ((e.ctrlKey || e.metaKey) && e.key === 'v') return;
@@ -1317,27 +1172,20 @@ let videoPreviewStatusKey = '';
                     await controller.UnsetModifierKey(
                         swapCtrlCmd(modifierKeyCodeFromEvent(e)), isRightHandLocation(e.location));
                 } else if (!typing) {
+                    controller.syncModifiersFromEvent(e);
                     await controller.SendKeyboardRelease(e.keyCode);
                 }
                 e.preventDefault();
             } catch (_) {
-                
             }
         });
-
         window.addEventListener('blur', releaseKeysOnBlur);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) releaseKeysOnBlur();
         });
     }
-
-    
-    
-    
-
     const DEFAULT_MODES = [
         { width: 1920, height: 1080, frameRate: 30 },
-        
         { width: 1920, height: 1080, frameRate: 25 }
     ];
     const RESOLUTION_AUTO = 'auto';
@@ -1355,15 +1203,12 @@ let videoPreviewStatusKey = '';
         { id: '720x480', width: 720, height: 480, label: '720×480' }
     ];
     const CAPTURE_FRAME_RATES = [60, 50, 30];
-
     function setCaptureResolutionOverride(value) {
         captureResolutionOverride = value || RESOLUTION_AUTO;
     }
-
     function getCaptureResolutionOverride() {
         return captureResolutionOverride;
     }
-
     function setCaptureFrameRateOverride(value) {
         if (value === FRAME_RATE_AUTO || value === '' || value == null) {
             captureFrameRateOverride = FRAME_RATE_AUTO;
@@ -1372,15 +1217,12 @@ let videoPreviewStatusKey = '';
         const rate = parseInt(value, 10);
         captureFrameRateOverride = Number.isFinite(rate) ? rate : FRAME_RATE_AUTO;
     }
-
     function getCaptureFrameRateOverride() {
         return captureFrameRateOverride;
     }
-
     function findCaptureResolution(id) {
         return CAPTURE_RESOLUTIONS.find((item) => item.id === id) || null;
     }
-
     function parseCaptureModeValue(value) {
         if (!value || value === RESOLUTION_AUTO) {
             return { res: RESOLUTION_AUTO, fps: FRAME_RATE_AUTO };
@@ -1389,7 +1231,6 @@ let videoPreviewStatusKey = '';
         if (!match) return { res: RESOLUTION_AUTO, fps: FRAME_RATE_AUTO };
         return { res: match[1].toLowerCase(), fps: parseInt(match[2], 10) };
     }
-
     function formatCaptureModeValue(res, fps) {
         if (!res || res === RESOLUTION_AUTO) return RESOLUTION_AUTO;
         const rate = (fps === FRAME_RATE_AUTO || fps == null || fps === '')
@@ -1398,36 +1239,29 @@ let videoPreviewStatusKey = '';
         if (!Number.isFinite(rate)) return RESOLUTION_AUTO;
         return res + '@' + rate;
     }
-
     function getCaptureModeValue() {
         return formatCaptureModeValue(captureResolutionOverride, captureFrameRateOverride);
     }
-
     function applyCaptureModeValue(value) {
         const parsed = parseCaptureModeValue(value);
         setCaptureResolutionOverride(parsed.res);
         setCaptureFrameRateOverride(parsed.fps);
     }
-
     function isCaptureResolutionSet() {
         return !!captureResolutionOverride && captureResolutionOverride !== RESOLUTION_AUTO;
     }
-
     function optionValues(select) {
         return Array.from(select.options).map((o) => o.value);
     }
-
     function populateCaptureModeDropdown() {
         const select = byId('uk-capture-mode-dropdown');
         if (!select) return;
         const previous = select.value || getCaptureModeValue();
         select.innerHTML = '';
-
         const auto = document.createElement('option');
         auto.value = RESOLUTION_AUTO;
         auto.textContent = I18N.t('settings.display.auto');
         select.appendChild(auto);
-
         for (const res of CAPTURE_RESOLUTIONS) {
             for (const fps of CAPTURE_FRAME_RATES) {
                 const option = document.createElement('option');
@@ -1436,16 +1270,12 @@ let videoPreviewStatusKey = '';
                 select.appendChild(option);
             }
         }
-
         const wanted = optionValues(select).includes(previous) ? previous : getCaptureModeValue();
         select.value = optionValues(select).includes(wanted) ? wanted : RESOLUTION_AUTO;
     }
-
     function syncCaptureModeDropdownUi() {
         const select = byId('uk-capture-mode-dropdown');
         if (!select) return;
-        
-        
         if (isCaptureResolutionSet() && captureFrameRateOverride === FRAME_RATE_AUTO) {
             setCaptureFrameRateOverride(CAPTURE_FRAME_RATE_DEFAULT);
         }
@@ -1458,7 +1288,6 @@ let videoPreviewStatusKey = '';
             if ($select.data('module-dropdown')) $select.dropdown('set selected', select.value);
         }
     }
-
     function loadCaptureModeFromStorage() {
         try {
             const raw = localStorage.getItem('usb_kvm_settings');
@@ -1477,25 +1306,20 @@ let videoPreviewStatusKey = '';
                 setCaptureFrameRateOverride(CAPTURE_FRAME_RATE_DEFAULT);
             }
         } catch (_) {
-            
         }
     }
-
     function buildCaptureModeList() {
         const res = findCaptureResolution(captureResolutionOverride);
         const fpsOverride = captureFrameRateOverride !== FRAME_RATE_AUTO
             ? [parseInt(captureFrameRateOverride, 10)].filter(Number.isFinite)
             : null;
-
         if (!res && !fpsOverride) return DEFAULT_MODES.slice();
-
         const sizes = res
             ? [{ width: res.width, height: res.height }]
             : CAPTURE_RESOLUTIONS.map((item) => ({ width: item.width, height: item.height }));
         const rates = fpsOverride
             ? fpsOverride.concat([30, 60, 50, 25].filter((n) => !fpsOverride.includes(n)))
             : [30, 60, 50, 25];
-
         const modes = [];
         const seen = new Set();
         for (const size of sizes) {
@@ -1508,10 +1332,7 @@ let videoPreviewStatusKey = '';
         }
         return modes;
     }
-
     async function requestMediaDevicePermission() {
-        
-        
         const attempts = [
             { video: true, audio: true },
             { video: true },
@@ -1530,19 +1351,13 @@ let videoPreviewStatusKey = '';
         }
         if (lastError) throw lastError;
     }
-
     function isLinuxChromium() {
         const ua = navigator.userAgent;
         return /Linux/.test(ua) && /Chrome\//.test(ua) && !/Android/.test(ua);
     }
-
     const MATCH_TIERS = ['exact', 'pid', 'any'];
-
-    
-    
     function findDevice(devices, kind, vid, pid, tier) {
         if (tier === 'any' && !isLinuxChromium()) return null;
-
         const suffix = ('(' + vid + ':' + pid + ')').toLowerCase();
         const pidText = pid.toLowerCase();
         for (const device of devices) {
@@ -1551,7 +1366,6 @@ let videoPreviewStatusKey = '';
             if (tier === 'exact') {
                 if (label.endsWith(suffix)) return device;
             } else if (tier === 'pid') {
-                
                 if (label.includes(pidText)) return device;
             } else if (tier === 'any') {
                 return device;
@@ -1559,14 +1373,11 @@ let videoPreviewStatusKey = '';
         }
         return null;
     }
-
     const SUPPORTED_CAPTURE_CARDS = [
         { vid: '534d', pid: '2109', product: 'usb_kvm Original' },
         { vid: '345f', pid: '2109', product: 'usb_kvm Gen2' }
     ];
-
     function autoDetectCaptureDevices(devices) {
-        
         for (const tier of MATCH_TIERS) {
             for (const card of SUPPORTED_CAPTURE_CARDS) {
                 const video = findDevice(devices, 'videoinput', card.vid, card.pid, tier);
@@ -1585,16 +1396,13 @@ let videoPreviewStatusKey = '';
         }
         return { videoDevice: null, audioDevice: null, fuzzyMatch: false, product: null };
     }
-
     function setVideoDeviceOverride(deviceId) {
         videoDeviceOverride = deviceId || RESOLUTION_AUTO;
         pendingVideoDeviceId = videoDeviceOverride;
     }
-
     function getVideoDeviceOverride() {
         return videoDeviceOverride;
     }
-
     function loadVideoDeviceOverrideFromStorage() {
         try {
             const raw = localStorage.getItem('usb_kvm_settings');
@@ -1604,14 +1412,11 @@ let videoPreviewStatusKey = '';
                 setVideoDeviceOverride(saved.videoDeviceOverride);
             }
         } catch (_) {
-            
         }
     }
-
     function findDeviceById(devices, kind, deviceId) {
         return devices.find((d) => d.kind === kind && d.deviceId === deviceId) || null;
     }
-
     function stopCurrentStream() {
         if (window.currentStream) {
             for (const track of window.currentStream.getTracks()) track.stop();
@@ -1629,9 +1434,6 @@ let videoPreviewStatusKey = '';
         const video = byId('uk-video');
         if (video) video.srcObject = null;
     }
-
-    
-    
     const SPLIT_WORKLET_SOURCE = [
         'class ChannelSplitter extends AudioWorkletProcessor {',
         '    process(inputs, outputs) {',
@@ -1651,9 +1453,7 @@ let videoPreviewStatusKey = '';
         '}',
         'registerProcessor("split-processor", ChannelSplitter);'
     ].join('\n');
-
     let streamStartInProgress = false;
-
     async function startStream() {
         if (streamStartInProgress) {
             console.log('startStream() is already in progress, skipping duplicate call');
@@ -1662,14 +1462,12 @@ let videoPreviewStatusKey = '';
         streamStartInProgress = true;
         try {
             await requestMediaDevicePermission();
-
             const devices = await window.navigator.mediaDevices.enumerateDevices();
             const detected = autoDetectCaptureDevices(devices);
             let videoDevice = detected.videoDevice;
             let audioDevice = detected.audioDevice;
             let fuzzyMatch = detected.fuzzyMatch;
             if (detected.product) productId = detected.product;
-
             if (videoDeviceOverride !== RESOLUTION_AUTO) {
                 const chosen = findDeviceById(devices, 'videoinput', videoDeviceOverride);
                 if (chosen) {
@@ -1683,7 +1481,6 @@ let videoPreviewStatusKey = '';
                     refreshVideoDeviceSelector();
                 }
             }
-
             if (!videoDevice) {
                 console.error('MS2109 video device not found');
                 notify('<i class="red exclamation triangle icon"></i> ' + I18N.t('settings.display.toast.noDevice'));
@@ -1693,20 +1490,15 @@ let videoPreviewStatusKey = '';
                 return;
             }
             if (!audioDevice) console.warn('MS2109 audio device not found');
-
             if (fuzzyMatch) {
                 console.warn('Video/audio device VID:PID could not be confirmed from the device label (label was "' +
                     videoDevice.label + '"). Matched by fallback heuristic - this may not be the correct capture device.');
                 notify('<i class="yellow warning sign icon"></i> ' + I18N.t('video.vidPidUncertain'));
             }
-
-            
             stopCurrentStream();
-
             const modeList = buildCaptureModeList();
             console.log('Capture mode candidates: ' +
                 modeList.map((m) => m.width + 'x' + m.height + '@' + m.frameRate).join(', '));
-
             let videoStream = null;
             let usedMode = null;
             for (const mode of modeList) {
@@ -1727,13 +1519,11 @@ let videoPreviewStatusKey = '';
                         mode.width + 'x' + mode.height + '@' + mode.frameRate + 'fps:', e);
                 }
             }
-
             if (!videoStream) {
                 console.error('Failed to start video stream with all modes');
                 alert(I18N.t('settings.display.startFailed'));
                 return;
             }
-
             const wantedRes = findCaptureResolution(captureResolutionOverride);
             const wantedFps = captureFrameRateOverride !== FRAME_RATE_AUTO
                 ? parseInt(captureFrameRateOverride, 10)
@@ -1746,16 +1536,13 @@ let videoPreviewStatusKey = '';
                     mode: usedMode.width + '×' + usedMode.height + '@' + usedMode.frameRate
                 }), { class: 'warning' });
             }
-
             const video = byId('uk-video');
             video.srcObject = videoStream;
             window.currentStream = videoStream;
-
             const videoTrack = videoStream.getVideoTracks()[0];
             const videoSettings = videoTrack.getSettings();
             console.log('Video stream settings: ' + videoSettings.width + 'x' + videoSettings.height +
                 ' @ ' + videoSettings.frameRate + 'fps');
-
             if (audioDevice) {
                 try {
                     const audioStream = await window.navigator.mediaDevices.getUserMedia({
@@ -1769,13 +1556,11 @@ let videoPreviewStatusKey = '';
                         }
                     });
                     window.currentAudioStream = audioStream;
-
                     window.kvmAudioContext = new AudioContext({ sampleRate: 96000 });
                     const source = window.kvmAudioContext.createMediaStreamSource(audioStream);
                     window.kvmGainNode = window.kvmAudioContext.createGain();
                     const initialGain = (typeof extraGain === 'number' && !isNaN(extraGain)) ? extraGain : 1.0;
                     window.kvmGainNode.gain.value = initialGain;
-
                     await window.kvmAudioContext.audioWorklet.addModule(
                         'data:application/javascript;charset=utf8,' + encodeURIComponent(SPLIT_WORKLET_SOURCE));
                     const splitter = new AudioWorkletNode(window.kvmAudioContext, 'split-processor', {
@@ -1785,8 +1570,6 @@ let videoPreviewStatusKey = '';
                     source.connect(window.kvmGainNode);
                     window.kvmGainNode.connect(splitter);
                     splitter.connect(window.kvmAudioContext.destination);
-
-                    
                     if (typeof audioEnabled !== 'undefined' && !audioEnabled) {
                         window.kvmAudioContext.suspend();
                     }
@@ -1795,7 +1578,6 @@ let videoPreviewStatusKey = '';
                     console.error('Failed to start audio stream:', e);
                 }
             }
-
             setTimeout(resizeTouchscreenToVideo, 500);
         } catch (e) {
             console.error('Unable to access media devices:', e);
@@ -1804,27 +1586,19 @@ let videoPreviewStatusKey = '';
             streamStartInProgress = false;
         }
     }
-
     function getResolutionFromCurrentStream() {
         if (!window.currentStream) return null;
         const track = window.currentStream.getVideoTracks()[0];
         const settings = track.getSettings();
         return { width: settings.width, height: settings.height };
     }
-
-    
-    
-    
-
     function isWailsRuntime() {
         return !!(window.runtime && typeof window.runtime.WindowFullscreen === 'function');
     }
-
     function setFullscreenButtonIcon(fullscreen) {
         const icon = document.querySelector('#uk-fullscreen-btn i');
         if (icon) icon.className = fullscreen ? 'compress icon' : 'expand icon';
     }
-
     async function isAppFullscreen() {
         if (isWailsRuntime() && typeof window.runtime.WindowIsFullscreen === 'function') {
             try {
@@ -1834,7 +1608,6 @@ let videoPreviewStatusKey = '';
         return !!(document.fullscreenElement || document.webkitFullscreenElement ||
             document.mozFullScreenElement || document.msFullscreenElement);
     }
-
     async function enterAppFullscreen() {
         if (isWailsRuntime()) {
             window.runtime.WindowFullscreen();
@@ -1848,7 +1621,6 @@ let videoPreviewStatusKey = '';
         else if (body.msRequestFullscreen) body.msRequestFullscreen();
         setFullscreenButtonIcon(true);
     }
-
     async function exitAppFullscreen() {
         if (isWailsRuntime()) {
             window.runtime.WindowUnfullscreen();
@@ -1861,18 +1633,14 @@ let videoPreviewStatusKey = '';
         else if (document.msExitFullscreen) document.msExitFullscreen();
         setFullscreenButtonIcon(false);
     }
-
     async function toggleAppFullscreen() {
         if (await isAppFullscreen()) await exitAppFullscreen();
         else await enterAppFullscreen();
     }
-
     function toggleFullScreen() {
         toggleAppFullscreen();
     }
-
     const SKIP_PROMPT_KEY = 'usb_kvm_skip_connect_prompt';
-
     function showKvmConnectPrompt() {
         const prompt = byId('uk-kvm-connect-prompt');
         if (!prompt) {
@@ -1882,34 +1650,25 @@ let videoPreviewStatusKey = '';
         prompt.style.display = 'flex';
         requestAnimationFrame(() => prompt.classList.add('visible'));
     }
-
     function hideKvmConnectPrompt() {
         const prompt = byId('uk-kvm-connect-prompt');
         if (!prompt) return;
         prompt.classList.remove('visible');
         setTimeout(() => { prompt.style.display = 'none'; }, 260);
     }
-
     async function onCaptureModeChange() {
         if (captureModeUiSilent) return;
         const dropdown = byId('uk-capture-mode-dropdown');
         const next = dropdown ? dropdown.value : getCaptureModeValue();
         const current = getCaptureModeValue();
         if (String(next) === String(current)) return;
-
         applyCaptureModeValue(next);
         saveSettingsIfAvailable();
         notify('<i class="blue sync icon"></i> ' + I18N.t('settings.display.reapplying'));
         await startStream();
         if (typeof updateCapturePropertiesTable === 'function') updateCapturePropertiesTable();
     }
-
-    
-    
-    
-
     (function initSignalMonitor() {
-        
         const BAR_COLORS = [
             { r: 255, g: 255, b: 255 },
             { r: 255, g: 255, b: 0 },
@@ -1922,19 +1681,16 @@ let videoPreviewStatusKey = '';
         const TOLERANCE = 45;
         const CHECK_MS = 1000;
         const BLACK_CUTOFF = 30;
-
         const video = byId('uk-video');
         const overlay = byId('uk-no-signal-overlay');
         if (!video || !overlay) return;
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
         function sameColor(a, b) {
             return Math.abs(a.r - b.r) <= TOLERANCE &&
                 Math.abs(a.g - b.g) <= TOLERANCE &&
                 Math.abs(a.b - b.b) <= TOLERANCE;
         }
-
         function rowContentBounds(row, width) {
             let left = 0;
             let right = width - 1;
@@ -1954,13 +1710,11 @@ let videoPreviewStatusKey = '';
             }
             return { left: left, right: right };
         }
-
         function showsColorBars() {
             if (!video.srcObject || !video.videoWidth || !video.videoHeight) return false;
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
             const stripes = BAR_COLORS.length;
             const probeRows = [
                 Math.floor(canvas.height * 0.25),
@@ -1972,7 +1726,6 @@ let videoPreviewStatusKey = '';
                 const bounds = rowContentBounds(row, canvas.width);
                 const contentWidth = bounds.right - bounds.left + 1;
                 if (contentWidth < canvas.width * 0.25) return false;
-
                 const stripeWidth = contentWidth / stripes;
                 for (let s = 0; s < stripes; s++) {
                     const sampleX = Math.floor(bounds.left + stripeWidth * s + stripeWidth / 2);
@@ -1984,37 +1737,26 @@ let videoPreviewStatusKey = '';
             }
             return true;
         }
-
         setInterval(() => {
             const bars = showsColorBars();
             videoCaptureOngoing = !bars;
             overlay.style.display = bars ? 'flex' : 'none';
         }, CHECK_MS);
     })();
-
-    
-    
-    
-
-    
-    
     function setVideoPreviewStatus(key) {
         videoPreviewStatusKey = key || '';
         const status = byId('uk-video-device-preview-status');
         if (status) status.textContent = videoPreviewStatusKey ? I18N.t(videoPreviewStatusKey) : '';
     }
-
     function updateVideoDeviceActions() {
         const actions = byId('uk-video-device-actions');
         if (actions) {
             actions.style.display = pendingVideoDeviceId === videoDeviceOverride ? 'none' : '';
         }
     }
-
     async function refreshVideoDeviceSelector() {
         const dropdown = byId('uk-video-device-dropdown');
         if (!dropdown) return;
-
         let devices;
         try {
             devices = await window.navigator.mediaDevices.enumerateDevices();
@@ -2022,7 +1764,6 @@ let videoPreviewStatusKey = '';
             console.error('Failed to enumerate video devices:', e);
             return;
         }
-
         const videoInputs = devices.filter((d) => d.kind === 'videoinput');
         const detected = autoDetectCaptureDevices(devices);
         const autoLabel = detected.videoDevice
@@ -2030,20 +1771,17 @@ let videoPreviewStatusKey = '';
                 name: detected.videoDevice.label || I18N.t('settings.display.deviceUnnamed')
             })
             : I18N.t('settings.display.autoDetectNone');
-
         dropdown.innerHTML = '';
         const autoOption = document.createElement('option');
         autoOption.value = RESOLUTION_AUTO;
         autoOption.textContent = autoLabel;
         dropdown.appendChild(autoOption);
-
         videoInputs.forEach((device, index) => {
             const option = document.createElement('option');
             option.value = device.deviceId;
             option.textContent = device.label || I18N.t('settings.display.deviceFallback', { index: index + 1 });
             dropdown.appendChild(option);
         });
-
         if (pendingVideoDeviceId !== RESOLUTION_AUTO &&
             !findDeviceById(devices, 'videoinput', pendingVideoDeviceId)) {
             pendingVideoDeviceId = videoDeviceOverride;
@@ -2055,7 +1793,6 @@ let videoPreviewStatusKey = '';
         }
         updateVideoDeviceActions();
     }
-
     async function resolveVideoDeviceId(selection) {
         if (selection !== RESOLUTION_AUTO) return selection;
         try {
@@ -2066,26 +1803,21 @@ let videoPreviewStatusKey = '';
             return null;
         }
     }
-
     async function startVideoDevicePreview(selection) {
         const preview = byId('uk-video-device-preview');
         if (!preview) return;
-
         stopVideoDevicePreview();
         const deviceId = await resolveVideoDeviceId(selection);
         if (!deviceId) {
             setVideoPreviewStatus('settings.display.preview.noDevice');
             return;
         }
-
-        
         const liveTrack = window.currentStream ? window.currentStream.getVideoTracks()[0] : null;
         if (liveTrack && liveTrack.getSettings().deviceId === deviceId) {
             preview.srcObject = window.currentStream;
             setVideoPreviewStatus('settings.display.preview.inUse');
             return;
         }
-
         setVideoPreviewStatus('settings.display.preview.opening');
         try {
             videoDevicePreviewStream = await window.navigator.mediaDevices.getUserMedia({
@@ -2098,7 +1830,6 @@ let videoPreviewStatusKey = '';
             setVideoPreviewStatus('settings.display.preview.failed');
         }
     }
-
     function stopVideoDevicePreview() {
         const preview = byId('uk-video-device-preview');
         if (preview) preview.srcObject = null;
@@ -2108,7 +1839,6 @@ let videoPreviewStatusKey = '';
         }
         setVideoPreviewStatus('');
     }
-
     function onVideoDeviceSelectionChange() {
         const dropdown = byId('uk-video-device-dropdown');
         if (!dropdown) return;
@@ -2116,16 +1846,13 @@ let videoPreviewStatusKey = '';
         updateVideoDeviceActions();
         startVideoDevicePreview(pendingVideoDeviceId);
     }
-
     async function confirmVideoDeviceSelection() {
         const confirmBtn = byId('uk-video-device-confirm-btn');
         if (confirmBtn) confirmBtn.classList.add('loading', 'disabled');
-
         stopVideoDevicePreview();
         setVideoDeviceOverride(pendingVideoDeviceId);
         saveSettingsIfAvailable();
         await startStream();
-
         if (confirmBtn) confirmBtn.classList.remove('loading', 'disabled');
         updateVideoDeviceActions();
         updateCapturePropertiesTable();
@@ -2134,7 +1861,6 @@ let videoPreviewStatusKey = '';
             ? 'settings.display.toast.revertedAuto'
             : 'settings.display.toast.deviceUpdated'));
     }
-
     function cancelVideoDeviceSelection() {
         pendingVideoDeviceId = videoDeviceOverride;
         const dropdown = byId('uk-video-device-dropdown');
@@ -2142,13 +1868,11 @@ let videoPreviewStatusKey = '';
         updateVideoDeviceActions();
         startVideoDevicePreview(pendingVideoDeviceId);
     }
-
     async function openVideoDeviceSelector() {
         pendingVideoDeviceId = videoDeviceOverride;
         await refreshVideoDeviceSelector();
         startVideoDevicePreview(pendingVideoDeviceId);
     }
-
     function closeVideoDeviceSelector() {
         stopVideoDevicePreview();
         pendingVideoDeviceId = videoDeviceOverride;
@@ -2156,7 +1880,6 @@ let videoPreviewStatusKey = '';
         if (dropdown) dropdown.value = pendingVideoDeviceId;
         updateVideoDeviceActions();
     }
-
     function toggleSettingsOverlay() {
         const overlay = byId('uk-settings-overlay');
         if (!overlay) return;
@@ -2168,19 +1891,16 @@ let videoPreviewStatusKey = '';
             closeVideoDeviceSelector();
         }
     }
-
     function closeSettingsOverlay() {
         const overlay = byId('uk-settings-overlay');
         if (!overlay) return;
         overlay.classList.remove('visible');
         closeVideoDeviceSelector();
     }
-
     function updateCapturePropertiesTable() {
         const tbody = byId('uk-capture-props-body');
         if (!tbody) return;
         tbody.innerHTML = '';
-
         const addRow = (label, value) => {
             const tr = document.createElement('tr');
             const cellLabel = document.createElement('td');
@@ -2192,17 +1912,14 @@ let videoPreviewStatusKey = '';
             tr.appendChild(cellValue);
             tbody.appendChild(tr);
         };
-
         const stream = window.currentStream;
         if (!stream || stream.getVideoTracks().length === 0) {
             addRow(I18N.t('settings.display.props.status'), I18N.t('settings.display.props.noVideo'));
             return;
         }
-
         const track = stream.getVideoTracks()[0];
         const settings = track.getSettings();
         const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
-
         const state = track.readyState === 'live'
             ? I18N.t('settings.display.props.live')
             : (track.readyState === 'ended' ? I18N.t('settings.display.props.ended') : track.readyState);
@@ -2217,11 +1934,6 @@ let videoPreviewStatusKey = '';
         if (caps.width) addRow(I18N.t('settings.display.props.maxResolution'), caps.width.max + ' × ' + caps.height.max);
         if (caps.frameRate) addRow(I18N.t('settings.display.props.maxFps'), caps.frameRate.max + ' fps');
     }
-
-    
-    
-    
-
     function setExtraGain(value) {
         let gain = parseFloat(value);
         if (isNaN(gain)) gain = 1.0;
@@ -2231,7 +1943,6 @@ let videoPreviewStatusKey = '';
             window.kvmGainNode.gain.setTargetAtTime(extraGain, window.kvmAudioContext.currentTime, 0.02);
         }
     }
-
     function toggleEnableAudio() {
         const chk = byId('uk-chk-settings-enable-audio');
         audioEnabled = chk ? chk.checked : true;
@@ -2244,7 +1955,6 @@ let videoPreviewStatusKey = '';
             notify('<i class="volume off icon"></i> ' + I18N.t('settings.audio.toast.off'));
         }
     }
-
     function applyLocalCursorStyle() {
         document.documentElement.classList.toggle('cursor-circle', !!circleCursorEnabled);
         const layer = byId('uk-touchscreen');
@@ -2253,7 +1963,6 @@ let videoPreviewStatusKey = '';
             layer.style.cursor = '';
         }
     }
-
     function toggleShowLocalCursor() {
         const chk = byId('uk-chk-settings-show-local-cursor');
         showLocalCursor = chk ? chk.checked : true;
@@ -2262,7 +1971,6 @@ let videoPreviewStatusKey = '';
             ? 'settings.kbm.toast.cursorOn'
             : 'settings.kbm.toast.cursorOff'));
     }
-
     function toggleCircleCursor() {
         const chk = byId('uk-chk-settings-circle-cursor');
         circleCursorEnabled = chk ? chk.checked : true;
@@ -2271,7 +1979,6 @@ let videoPreviewStatusKey = '';
             ? '<i class="circle outline icon"></i> ' + I18N.t('settings.kbm.toast.circleOn')
             : '<i class="mouse pointer icon"></i> ' + I18N.t('settings.kbm.toast.circleOff'));
     }
-
     function syncWailsTitleBarTheme() {
         try {
             if (window.runtime && typeof window.runtime.WindowSetDarkTheme === 'function') {
@@ -2285,7 +1992,6 @@ let videoPreviewStatusKey = '';
             console.warn('syncWailsTitleBarTheme failed:', e);
         }
     }
-
     function toggleInvertScrollwheel() {
         const chk = byId('uk-chk-settings-invert-scrollwheel');
         invertScrollEnabled = chk ? chk.checked : false;
@@ -2293,7 +1999,6 @@ let videoPreviewStatusKey = '';
             ? 'settings.kbm.toast.invertOn'
             : 'settings.kbm.toast.invertOff'));
     }
-
     function toggleRelativeMouseMode() {
         const chk = byId('uk-chk-settings-relative-mouse-mode');
         relativeMouseEnabled = chk ? chk.checked : false;
@@ -2307,7 +2012,6 @@ let videoPreviewStatusKey = '';
             notify('<i class="mouse pointer icon"></i> ' + I18N.t('settings.kbm.toast.absoluteOn'));
         }
     }
-
     function toggleCtrlCmdSwap() {
         ctrlCmdSwapEnabled = !ctrlCmdSwapEnabled;
         const btn = byId('uk-btn-ctrl-cmd-swap');
@@ -2320,7 +2024,6 @@ let videoPreviewStatusKey = '';
             : 'settings.kbm.toast.ctrlCmdOff'));
         saveSettingsIfAvailable();
     }
-
     function toggleAskOnPaste() {
         const chk = byId('uk-chk-settings-ask-on-paste');
         askOnPasteEnabled = chk ? chk.checked : false;
@@ -2328,7 +2031,6 @@ let videoPreviewStatusKey = '';
             ? 'settings.kbm.toast.askPasteOn'
             : 'settings.kbm.toast.askPasteOff'));
     }
-
     function toggleMouseJiggler() {
         const chk = byId('uk-chk-settings-mouse-jiggler');
         const enabled = chk ? chk.checked : false;
@@ -2337,26 +2039,20 @@ let videoPreviewStatusKey = '';
             ? 'settings.kbm.toast.jigglerOn'
             : 'settings.kbm.toast.jigglerOff'));
     }
-
-    
-
     (function initMouseJiggler() {
         const IDLE_MS = 30000;
         const PERIOD_MS = 5000;
         const STEP = 10;
-
         let enabled = false;
         let idleTimer = null;
         let tickTimer = null;
         let direction = 1;
-
         function stopTicks() {
             if (tickTimer) {
                 clearInterval(tickTimer);
                 tickTimer = null;
             }
         }
-
         async function nudge() {
             if (!serialPort || !serialPort.readable || !serialPort.writable) return;
             try {
@@ -2365,10 +2061,8 @@ let videoPreviewStatusKey = '';
                 await controller.MouseMoveRelative(dx, 0, 0);
                 direction = -direction;
             } catch (_) {
-                
             }
         }
-
         function armIdle() {
             stopTicks();
             if (idleTimer) {
@@ -2382,7 +2076,6 @@ let videoPreviewStatusKey = '';
                 tickTimer = setInterval(nudge, PERIOD_MS);
             }, IDLE_MS);
         }
-
         window.setMouseJigglerEnabled = function (on) {
             enabled = !!on;
             if (enabled) {
@@ -2395,7 +2088,6 @@ let videoPreviewStatusKey = '';
                 }
             }
         };
-
         for (const type of ['mousemove', 'mousedown', 'mouseup', 'wheel', 'touchstart', 'touchmove']) {
             touchLayer.addEventListener(type, () => {
                 if (enabled) armIdle();
@@ -2404,14 +2096,7 @@ let videoPreviewStatusKey = '';
         window.addEventListener('keydown', () => { if (enabled) armIdle(); });
         window.addEventListener('keyup', () => { if (enabled) armIdle(); });
     })();
-
-    
-    
-    
-
     let sharpenRaf = null;
-
-    
     function _getSharpenCanvasRect(video) {
         const rect = video.getBoundingClientRect();
         const resolution = getResolutionFromCurrentStream();
@@ -2428,7 +2113,6 @@ let videoPreviewStatusKey = '';
         const height = rect.width / aspect;
         return { left: rect.left, top: rect.top + (rect.height - height) / 2, width: width, height: height };
     }
-
     function initWebGLSharpener(video, canvas, gl) {
         const VERT = [
             'attribute vec2 aPos;',
@@ -2438,7 +2122,6 @@ let videoPreviewStatusKey = '';
             '    gl_Position = vec4(aPos, 0.0, 1.0);',
             '}'
         ].join('\n');
-
         const FRAG = [
             'precision mediump float;',
             'uniform sampler2D uFrame;',
@@ -2460,7 +2143,6 @@ let videoPreviewStatusKey = '';
             '    gl_FragColor = vec4(clamp(c + uAmount * (c - blur), 0.0, 1.0), 1.0);',
             '}'
         ].join('\n');
-
         function compile(type, source) {
             const shader = gl.createShader(type);
             gl.shaderSource(shader, source);
@@ -2471,11 +2153,9 @@ let videoPreviewStatusKey = '';
             }
             return shader;
         }
-
         const vertShader = compile(gl.VERTEX_SHADER, VERT);
         const fragShader = compile(gl.FRAGMENT_SHADER, FRAG);
         if (!vertShader || !fragShader) return;
-
         const program = gl.createProgram();
         gl.attachShader(program, vertShader);
         gl.attachShader(program, fragShader);
@@ -2484,23 +2164,19 @@ let videoPreviewStatusKey = '';
             console.error('[Sharpen] shader link:', gl.getProgramInfoLog(program));
             return;
         }
-
         const quad = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, quad);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
         const texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
         const aPos = gl.getAttribLocation(program, 'aPos');
         const uFrame = gl.getUniformLocation(program, 'uFrame');
         const uStep = gl.getUniformLocation(program, 'uStep');
         const uAmount = gl.getUniformLocation(program, 'uAmount');
-
         function positionCanvas() {
             const r = _getSharpenCanvasRect(video);
             canvas.style.left = r.left + 'px';
@@ -2508,7 +2184,6 @@ let videoPreviewStatusKey = '';
             canvas.style.width = r.width + 'px';
             canvas.style.height = r.height + 'px';
         }
-
         function frame() {
             if (!imageSharpeningEnabled) return;
             const vw = video.videoWidth;
@@ -2535,7 +2210,6 @@ let videoPreviewStatusKey = '';
             positionCanvas();
             sharpenRaf = requestAnimationFrame(frame);
         }
-
         window.startSharpeningPipeline = function () {
             positionCanvas();
             canvas.style.display = 'block';
@@ -2553,27 +2227,21 @@ let videoPreviewStatusKey = '';
             if (imageSharpeningEnabled) positionCanvas();
         });
     }
-
     function initCanvasSharpener(video, canvas) {
         const srcCanvas = document.createElement('canvas');
         const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
         const outCtx = canvas.getContext('2d');
         let horizontal = null;
         let blurred = null;
-
         function ensureScratch(size) {
             if (!horizontal || horizontal.length !== size) {
                 horizontal = new Uint8ClampedArray(size);
                 blurred = new Uint8ClampedArray(size);
             }
         }
-
-        
-        
         function unsharp(data, w, h, amount) {
             const size = w * h * 4;
             ensureScratch(size);
-
             for (let y = 0; y < h; y++) {
                 const row = y * w;
                 for (let x = 0; x < w; x++) {
@@ -2586,7 +2254,6 @@ let videoPreviewStatusKey = '';
                     horizontal[i + 3] = 255;
                 }
             }
-
             for (let y = 0; y < h; y++) {
                 const row = y * w;
                 const above = (y > 0 ? y - 1 : 0) * w;
@@ -2601,14 +2268,12 @@ let videoPreviewStatusKey = '';
                     blurred[i + 3] = 255;
                 }
             }
-
             for (let i = 0; i < size; i += 4) {
                 data[i] = Math.max(0, Math.min(255, data[i] + amount * (data[i] - blurred[i])));
                 data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + amount * (data[i + 1] - blurred[i + 1])));
                 data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + amount * (data[i + 2] - blurred[i + 2])));
             }
         }
-
         function positionCanvas() {
             const r = _getSharpenCanvasRect(video);
             canvas.style.left = r.left + 'px';
@@ -2616,7 +2281,6 @@ let videoPreviewStatusKey = '';
             canvas.style.width = r.width + 'px';
             canvas.style.height = r.height + 'px';
         }
-
         function frame() {
             if (!imageSharpeningEnabled) return;
             const vw = video.videoWidth;
@@ -2638,7 +2302,6 @@ let videoPreviewStatusKey = '';
             positionCanvas();
             sharpenRaf = requestAnimationFrame(frame);
         }
-
         window.startSharpeningPipeline = function () {
             positionCanvas();
             canvas.style.display = 'block';
@@ -2656,21 +2319,17 @@ let videoPreviewStatusKey = '';
             if (imageSharpeningEnabled) positionCanvas();
         });
     }
-
     function initSharpeningPipeline() {
         const video = byId('uk-video');
         if (!video) return;
-        
         const canvas = document.createElement('canvas');
         canvas.id = 'uk-sharpen-canvas';
         canvas.style.cssText = 'display:none;position:absolute;pointer-events:none;z-index:1;';
         video.insertAdjacentElement('afterend', canvas);
-
         const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
         if (gl) initWebGLSharpener(video, canvas, gl);
         else initCanvasSharpener(video, canvas);
     }
-
     function toggleImageSharpening() {
         const chk = byId('uk-chk-settings-image-sharpening');
         imageSharpeningEnabled = chk ? chk.checked : false;
@@ -2686,11 +2345,6 @@ let videoPreviewStatusKey = '';
             notify('<i class="magic icon"></i> ' + I18N.t('settings.display.toast.sharpeningOff'));
         }
     }
-
-    
-    
-    
-
     function setupBaudrateChangeHandler() {
         document.querySelectorAll('input[name="baudrate"]').forEach((radio) => {
             radio.addEventListener('change', async () => {
@@ -2703,7 +2357,6 @@ let videoPreviewStatusKey = '';
                     notify('<i class="blue sync icon"></i> ' + I18N.t('serial.reconnecting', { baudrate: rate }));
                     await disconnectSerialPort({ clearSaved: false });
                     await sleep(100);
-
                     let ok = false;
                     if (hasGoSerialBackend() && lastPath && lastPath !== 'web-serial') {
                         ok = await openSerialPortHandle({ _go: true, path: lastPath, name: lastPath });
@@ -2722,7 +2375,6 @@ let videoPreviewStatusKey = '';
             });
         });
     }
-
     async function resetRemoteHID() {
         try {
             await controller.softReset();
@@ -2744,9 +2396,6 @@ let videoPreviewStatusKey = '';
                 { class: 'error' });
         }
     }
-
-    
-    
     async function sendKeyPress(keycode, needsShift) {
         if (!controller) return;
         if (needsShift) await controller.SetModifierKey(16, false);
@@ -2757,7 +2406,6 @@ let videoPreviewStatusKey = '';
             if (needsShift) await controller.UnsetModifierKey(16, false);
         }
     }
-
     function cancelPasteText() {
         try {
             pasteCancelled = true;
@@ -2766,11 +2414,6 @@ let videoPreviewStatusKey = '';
         }
         notify('<i class="orange exclamation icon"></i> ' + I18N.t('paste.cancelled'));
     }
-
-    
-    
-    
-
     function bindStaticControls() {
         const selectBtn = byId('uk-select-serial-port');
         if (selectBtn) {
@@ -2785,13 +2428,10 @@ let videoPreviewStatusKey = '';
                 }
             });
         }
-
         const fullscreenBtn = byId('uk-fullscreen-btn');
         if (fullscreenBtn) fullscreenBtn.addEventListener('click', () => toggleAppFullscreen());
-
         const refreshBtn = byId('uk-refresh-btn');
         if (refreshBtn) refreshBtn.addEventListener('click', () => window.location.reload());
-
         const connectBtn = byId('uk-kvm-connect-btn');
         if (connectBtn) {
             connectBtn.addEventListener('click', () => {
@@ -2803,13 +2443,11 @@ let videoPreviewStatusKey = '';
                 startStream();
             });
         }
-
         document.addEventListener('click', (e) => {
             const el = byId('uk-settings-overlay');
             if (el && el.classList.contains('visible') && e.target === el) closeSettingsOverlay();
         });
     }
-
     function bindTranslationRefresh() {
         document.addEventListener('i18n:change', () => {
             try { updateSelectedPortDisplay(serialPort); } catch (_) {}
@@ -2820,7 +2458,6 @@ let videoPreviewStatusKey = '';
             try { if (typeof populateCaptureModeDropdown === 'function') populateCaptureModeDropdown(); } catch (_) {}
         });
     }
-
     function bindDeviceWatcher() {
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.addEventListener !== 'function') return;
         navigator.mediaDevices.addEventListener('devicechange', async () => {
@@ -2832,7 +2469,6 @@ let videoPreviewStatusKey = '';
             }
         });
     }
-
     function bootCapture() {
         loadVideoDeviceOverrideFromStorage();
         loadCaptureModeFromStorage();
@@ -2841,13 +2477,7 @@ let videoPreviewStatusKey = '';
         if (skipPrompt) startStream();
         else showKvmConnectPrompt();
     }
-
-    
-    
-    
-
     Object.assign(window, {
-        
         isUsbKvmSerialPort: isUsbKvmSerialPort,
         getSavedSerialPortPath: getSavedSerialPortPath,
         saveLastSerialPortPath: saveLastSerialPortPath,
@@ -2869,8 +2499,6 @@ let videoPreviewStatusKey = '';
         resetRemoteHID: resetRemoteHID,
         sendKeyPress: sendKeyPress,
         cancelPasteText: cancelPasteText,
-
-        
         HIDController: HIDController,
         controller: controller,
         resizeTouchscreenToVideo: resizeTouchscreenToVideo,
@@ -2879,8 +2507,6 @@ let videoPreviewStatusKey = '';
         isModifierKeyEvent: isModifierKeyEvent,
         modifierKeyCodeFromEvent: modifierKeyCodeFromEvent,
         flushMouseMoves: flushMouseMoves,
-
-        
         setStackKeysEnabled: setStackKeysEnabled,
         setStackKeyToggle: setStackKeyToggle,
         setStackKeyLongPress: setStackKeyLongPress,
@@ -2898,8 +2524,6 @@ let videoPreviewStatusKey = '';
         forwardToggleKeyTap: forwardToggleKeyTap,
         handleStackKeydown: handleStackKeydown,
         handleStackKeyup: handleStackKeyup,
-
-        
         setCaptureResolutionOverride: setCaptureResolutionOverride,
         getCaptureResolutionOverride: getCaptureResolutionOverride,
         setCaptureFrameRateOverride: setCaptureFrameRateOverride,
@@ -2926,8 +2550,6 @@ let videoPreviewStatusKey = '';
         startStream: startStream,
         getResolutionFromCurrentStream: getResolutionFromCurrentStream,
         onCaptureModeChange: onCaptureModeChange,
-
-        
         isWailsRuntime: isWailsRuntime,
         setFullscreenButtonIcon: setFullscreenButtonIcon,
         isAppFullscreen: isAppFullscreen,
@@ -2937,8 +2559,6 @@ let videoPreviewStatusKey = '';
         toggleFullScreen: toggleFullScreen,
         showKvmConnectPrompt: showKvmConnectPrompt,
         hideKvmConnectPrompt: hideKvmConnectPrompt,
-
-        
         toggleSettingsOverlay: toggleSettingsOverlay,
         closeSettingsOverlay: closeSettingsOverlay,
         updateCapturePropertiesTable: updateCapturePropertiesTable,
@@ -2953,8 +2573,6 @@ let videoPreviewStatusKey = '';
         cancelVideoDeviceSelection: cancelVideoDeviceSelection,
         openVideoDeviceSelector: openVideoDeviceSelector,
         closeVideoDeviceSelector: closeVideoDeviceSelector,
-
-        
         setExtraGain: setExtraGain,
         toggleEnableAudio: toggleEnableAudio,
         applyLocalCursorStyle: applyLocalCursorStyle,
@@ -2969,31 +2587,22 @@ let videoPreviewStatusKey = '';
         _getSharpenCanvasRect: _getSharpenCanvasRect,
         toggleImageSharpening: toggleImageSharpening
     });
-
-    
-    
-    
-
     syncWailsTitleBarTheme();
     setTimeout(syncWailsTitleBarTheme, 300);
     applyLocalCursorStyle();
-
     setupSerialChooseModal();
     bindGoSerialEvents();
     setTimeout(() => { tryAutoConnectLastSerialPort(); }, 400);
     setTimeout(() => { tryAutoConnectLastSerialPort(); }, 1200);
-
     bindPointerEvents();
     bindKeyboardEvents();
     bindStaticControls();
     bindTranslationRefresh();
     bindDeviceWatcher();
-
     resizeTouchscreenToVideo();
     window.addEventListener('resize', resizeTouchscreenToVideo);
     window.addEventListener('DOMContentLoaded', resizeTouchscreenToVideo);
     setTimeout(resizeTouchscreenToVideo, 1000);
-
     initSharpeningPipeline();
     bootCapture();
 })();

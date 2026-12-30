@@ -1,29 +1,11 @@
-/*
-    kvm-term.js
-
-    Terminal Mode overlay. The engine in kvm-term-engine.js turns each HDMI
-    frame into a character grid; this file lays that grid over the video as
-    real, selectable DOM text and keeps the HID input path untouched: keys are
-    still forwarded to the remote machine by local-kvm.js, and each key stroke
-    asks the overlay to refresh a little sooner.
-
-    Terminal mode and image sharpening are mutually exclusive. Whether the
-    mode is active, the scale-to-fit preference and the calibration object are
-    persisted with the other preferences in localStorage (usb_kvm_settings).
-*/
-
-
 let kvmTermEnabled = false;
-
 (function () {
     'use strict';
-
     const REFRESH_MS = 250;        
     const AFTER_KEY_MS = 60;       
     const CAL_KEY_HOLD_MS = 20;    
     const CAL_KEY_GAP_MS = 20;     
     const MONO_FONT = '"DejaVu Sans Mono", "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace';
-
     const state = {
         calibration: null,
         renderer: null,
@@ -44,9 +26,6 @@ let kvmTermEnabled = false;
         grabCanvas: null,
         grabCtx: null
     };
-
-    
-
     const overlay = document.createElement('div');
     overlay.id = 'uk-kvm-term-overlay';
     overlay.innerHTML =
@@ -61,11 +40,8 @@ let kvmTermEnabled = false;
             '<button class="ui mini inverted basic icon button" title="Exit terminal mode" onclick="kvmTermExit()"><i class="times icon"></i></button>' +
         '</div>';
     document.body.appendChild(overlay);
-
     const screenEl = document.getElementById('uk-kvm-term-screen');
     screenEl.style.fontFamily = MONO_FONT;
-
-    
     const ESCAPED_CHARS = Array.from({ length: 256 }, (_, code) => {
         if (code < 32 || code > 126) return '?';
         if (code === 38) return '&amp;';
@@ -73,48 +49,35 @@ let kvmTermEnabled = false;
         if (code === 62) return '&gt;';
         return String.fromCharCode(code);
     });
-
-    
     const PALETTE = (() => {
         const levels = [0, 85, 170, 255];
         return Array.from({ length: 64 }, (_, i) =>
             'rgb(' + levels[(i >> 4) & 3] + ',' + levels[(i >> 2) & 3] + ',' + levels[i & 3] + ')');
     })();
-
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
     function toast(html, extra) {
         if (typeof window.$ !== 'function') return;
         window.$('body').toast(Object.assign({ message: html }, extra || {}));
     }
-
     function saveSettings() {
         if (typeof window.saveSettingsToLocalStorage === 'function') {
             window.saveSettingsToLocalStorage();
         }
     }
-
-    
-
     function syncSettingsCheckbox(id, checked) {
         const input = document.getElementById(id);
         if (!input) return;
-        
         input.checked = checked;
         const wrapper = input.closest('.ui.checkbox');
         if (wrapper && typeof window.$ === 'function' && window.$.fn && window.$.fn.checkbox) {
             window.$(wrapper).checkbox(checked ? 'set checked' : 'set unchecked');
         }
     }
-
-    
-
     function setEnabled(enabled, silent) {
         enabled = !!enabled;
         syncSettingsCheckbox('uk-chk-settings-terminal-mode', enabled);
         if (enabled === kvmTermEnabled) return;
         kvmTermEnabled = enabled;
-
         if (enabled) {
             if (typeof imageSharpeningEnabled !== 'undefined' && imageSharpeningEnabled) {
                 imageSharpeningEnabled = false;
@@ -131,30 +94,23 @@ let kvmTermEnabled = false;
             state.abortCalibration = true;
             overlay.style.display = 'none';
         }
-
         if (!silent) {
             toast('<i class="terminal icon"></i> Terminal mode ' + (enabled ? 'enabled' : 'disabled'));
         }
     }
-
     function toggleTerminalMode() {
         const box = document.getElementById('uk-chk-settings-terminal-mode');
         setEnabled(box ? box.checked : false);
     }
-
     function exitTerminalMode() {
         setEnabled(false);
         saveSettings();
     }
-
-    
-
     function selectionActive() {
         const sel = window.getSelection();
         return !!(sel && !sel.isCollapsed && sel.rangeCount &&
             screenEl.contains(sel.getRangeAt(0).commonAncestorContainer));
     }
-
     function setSelectMode(enabled) {
         enabled = !!enabled;
         overlay.classList.toggle('kt-select', enabled);
@@ -165,13 +121,9 @@ let kvmTermEnabled = false;
             : 'Select text (mouse goes to the terminal text instead of the remote machine)';
         if (!enabled && selectionActive()) window.getSelection().removeAllRanges();
     }
-
     function toggleSelectMode() {
         setSelectMode(!overlay.classList.contains('kt-select'));
     }
-
-    
-
     function setScaleToFit(enabled) {
         state.fitToWindow = !!enabled;
         syncSettingsCheckbox('uk-chk-settings-terminal-scale-to-fit', state.fitToWindow);
@@ -184,22 +136,16 @@ let kvmTermEnabled = false;
         state.layoutSig = '';
         if (kvmTermEnabled) layout();
     }
-
     function getScaleToFit() {
         return state.fitToWindow;
     }
-
     function toggleScaleToFit() {
         setScaleToFit(!state.fitToWindow);
         saveSettings();
     }
-
-    
-
     function getCalibration() {
         return state.calibration;
     }
-
     function setCalibration(cal) {
         state.calibration = (cal && cal.glyphs && cal.cellW && cal.cellH) ? cal : null;
         state.renderer = state.calibration ? new KvmTermEngine.Renderer(state.calibration) : null;
@@ -212,17 +158,14 @@ let kvmTermEnabled = false;
         updateCalibrationStatus();
         if (kvmTermEnabled) schedule(0);
     }
-
     function clearCalibration() {
         setCalibration(null);
         saveSettings();
         toast('<i class="trash icon"></i> Terminal calibration cleared');
     }
-
     function calibrationArea(cal) {
         return cal.area || { col0: 0, row0: 0, cols: cal.cols, rows: cal.rows };
     }
-
     function updateCalibrationStatus() {
         const el = document.getElementById('uk-terminal-calibration-status');
         if (!el) return;
@@ -235,9 +178,6 @@ let kvmTermEnabled = false;
         el.textContent = 'Calibrated: ' + area.cols + '×' + area.rows + ' character terminal (' +
             cal.cellW + '×' + cal.cellH + ' px cells) at ' + cal.imgW + '×' + cal.imgH;
     }
-
-    
-
     function getWorker() {
         if (state.worker !== null) return state.worker || null;
         try {
@@ -258,7 +198,6 @@ let kvmTermEnabled = false;
         }
         return state.worker || null;
     }
-
     function onWorkerMessage(event) {
         const msg = event.data;
         if (msg.type === 'text') {
@@ -269,14 +208,11 @@ let kvmTermEnabled = false;
             schedule(1000);
         }
     }
-
     function schedule(delay) {
         if (!kvmTermEnabled || state.calibrating) return;
         clearTimeout(state.timer);
         state.timer = setTimeout(requestFrame, delay);
     }
-
-    
     function kick() {
         if (!kvmTermEnabled || state.calibrating) return;
         if (state.reading) {
@@ -285,7 +221,6 @@ let kvmTermEnabled = false;
             schedule(AFTER_KEY_MS);
         }
     }
-
     function readiness() {
         const video = document.getElementById('uk-video');
         if (!video || !video.videoWidth || !video.videoHeight) {
@@ -309,7 +244,6 @@ let kvmTermEnabled = false;
         }
         return null;
     }
-
     async function requestFrame() {
         state.timer = null;
         if (!kvmTermEnabled || state.calibrating) return;
@@ -318,7 +252,6 @@ let kvmTermEnabled = false;
             return;
         }
         layout();
-
         const blocker = readiness();
         if (blocker) {
             showMessage(blocker.text, blocker.calibrate);
@@ -326,14 +259,11 @@ let kvmTermEnabled = false;
             return;
         }
         hideMessage();
-
-        
         if (selectionActive()) {
             setStatus('paused (selection)');
             schedule(300);
             return;
         }
-
         state.reading = true;
         state.pendingKick = false;
         const seq = ++state.frameSeq;
@@ -356,16 +286,12 @@ let kvmTermEnabled = false;
             schedule(1000);
         }
     }
-
     function onGrid(grid) {
         state.reading = false;
         if (!kvmTermEnabled || state.calibrating) return;
         draw(grid);
         schedule(state.pendingKick ? 0 : REFRESH_MS);
     }
-
-    
-
     function layout() {
         const video = document.getElementById('uk-video');
         if (!video || typeof window._getSharpenCanvasRect !== 'function') return;
@@ -378,21 +304,17 @@ let kvmTermEnabled = false;
         const box = fit
             ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }
             : window._getSharpenCanvasRect(video);
-
         const sig = [fit, box.left, box.top, box.width, box.height, menuBottom].join(',');
         if (sig === state.layoutSig) return;
         state.layoutSig = sig;
-
         overlay.style.left = box.left + 'px';
         overlay.style.top = box.top + 'px';
         overlay.style.width = box.width + 'px';
         overlay.style.height = box.height + 'px';
-
         if (!cal) {
             state.view = null;
             return;
         }
-
         let scale;
         let left;
         let top;
@@ -412,7 +334,6 @@ let kvmTermEnabled = false;
             top = cal.originY * scale;
         }
         state.view = { left: box.left + left, top: box.top + top, scale };
-
         const cellW = cal.cellW * scale;
         const cellH = cal.cellH * scale;
         const ratio = charAspect();
@@ -424,7 +345,6 @@ let kvmTermEnabled = false;
         screenEl.style.letterSpacing = (cellW - fontSize * ratio) + 'px';
         screenEl.style.setProperty('--kt-row-h', cellH + 'px');
     }
-
     function charAspect() {
         if (!state.charAspect) {
             const ctx = document.createElement('canvas').getContext('2d');
@@ -433,7 +353,6 @@ let kvmTermEnabled = false;
         }
         return state.charAspect;
     }
-
     function span(run, color, inverse) {
         if (!run) return '';
         const css = color === KvmTermEngine.DEFAULT_COLOR ? '' : PALETTE[color];
@@ -442,12 +361,10 @@ let kvmTermEnabled = false;
         }
         return css ? '<span style="color:' + css + '">' + run + '</span>' : run;
     }
-
     function rowHtml(grid, row) {
         const base = row * grid.cols;
         let end = grid.cols;
         while (end > 0 && grid.chars[base + end - 1] === 32 && !grid.flags[base + end - 1]) end--;
-
         let html = '';
         let run = '';
         let runColor = KvmTermEngine.DEFAULT_COLOR;
@@ -456,7 +373,6 @@ let kvmTermEnabled = false;
             const i = base + c;
             const code = grid.chars[i];
             const inverse = grid.flags[i];
-            
             const color = (code === 32 && !inverse) ? runColor : grid.colors[i];
             if (color !== runColor || inverse !== runInverse) {
                 html += span(run, runColor, runInverse);
@@ -468,7 +384,6 @@ let kvmTermEnabled = false;
         }
         return html + span(run, runColor, runInverse);
     }
-
     function draw(grid) {
         state.lastGrid = grid;
         layout();
@@ -485,7 +400,6 @@ let kvmTermEnabled = false;
             screenEl.lastChild.remove();
         }
         if (state.renderedRows.length > grid.rows) state.renderedRows.length = grid.rows;
-
         const rowEls = screenEl.children;
         for (let r = 0; r < grid.rows; r++) {
             const html = rowHtml(grid, r);
@@ -499,11 +413,9 @@ let kvmTermEnabled = false;
             : { cols: grid.cols, rows: grid.rows };
         setStatus(area.cols + '×' + area.rows + ' · ' + Math.round(grid.ms || 0) + ' ms');
     }
-
     function setStatus(text) {
         document.getElementById('uk-kvm-term-status').textContent = text;
     }
-
     function showMessage(html, showCalibrate) {
         const box = document.getElementById('uk-kvm-term-message');
         box.innerHTML = '<div>' + html + '</div>' + (showCalibrate
@@ -516,14 +428,10 @@ let kvmTermEnabled = false;
         overlay.classList.add('kt-idle');
         setStatus('');
     }
-
     function hideMessage() {
         document.getElementById('uk-kvm-term-message').style.display = 'none';
         overlay.classList.remove('kt-idle');
     }
-
-    
-
     function copyText(text) {
         if (!text) {
             toast('<i class="blue info circle icon"></i> Nothing to copy');
@@ -535,14 +443,10 @@ let kvmTermEnabled = false;
             toast('<i class="red exclamation icon"></i> Copy failed: ' + err.message, { class: 'error' });
         });
     }
-
     function copyScreen() {
         const grid = state.lastGrid;
         copyText(grid ? KvmTermEngine.textOf(grid, 0, 0, grid.cols, grid.rows) : '');
     }
-
-    
-
     function grabPixels() {
         const video = document.getElementById('uk-video');
         const w = video ? video.videoWidth : 0;
@@ -563,9 +467,6 @@ let kvmTermEnabled = false;
             height: h
         };
     }
-
-    
-    
     function recognizeRect(sx, sy, sw, sh) {
         const cal = state.calibration;
         if (!cal) throw new Error('Terminal mode is not calibrated');
@@ -579,8 +480,6 @@ let kvmTermEnabled = false;
         const r1 = clampRow(Math.round((sy + sh - cal.originY) / cal.cellH));
         return KvmTermEngine.textOf(grid, c0, r0, c1, r1);
     }
-
-    
     function clientToVideoRect(x, y, w, h) {
         if (!kvmTermEnabled || !state.calibration || !state.view ||
             overlay.classList.contains('kt-idle')) return null;
@@ -593,17 +492,11 @@ let kvmTermEnabled = false;
             h: h / v.scale
         };
     }
-
     function hasUsableCalibration() {
         const video = document.getElementById('uk-video');
         const cal = state.calibration;
         return !!(cal && video && video.videoWidth === cal.imgW && video.videoHeight === cal.imgH);
     }
-
-    
-
-    
-    
     const TYPE_TABLE = (() => {
         const map = Object.create(null);
         const letters = 'abcdefghijklmnopqrstuvwxyz';
@@ -613,7 +506,6 @@ let kvmTermEnabled = false;
         }
         const digits = '1234567890';
         for (let i = 0; i < digits.length; i++) map[digits[i]] = [0x1E + i, false];
-
         const plain = {
             ' ': 0x2C, '-': 0x2D, '=': 0x2E, '[': 0x2F, ']': 0x30, '\\': 0x31, ';': 0x33,
             '\'': 0x34, '`': 0x35, ',': 0x36, '.': 0x37, '/': 0x38, '\t': 0x2B, '\n': 0x28
@@ -627,13 +519,11 @@ let kvmTermEnabled = false;
         for (const ch in shifted) map[ch] = [shifted[ch], true];
         return map;
     })();
-
     async function sendReport(mod, usage) {
         const packet = [0x57, 0xAB, 0x00, 0x02, 0x08, mod, 0x00, usage, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
         packet[13] = controller.calcChecksum(packet.slice(0, 13));
         await controller.sendPacketAndWait(packet, 0x02, state.hidLease);
     }
-
     async function tapKey(mod, usage) {
         if (state.abortCalibration) throw new Error('Calibration cancelled');
         await sendReport(mod, usage);
@@ -641,7 +531,6 @@ let kvmTermEnabled = false;
         await sendReport(0x00, 0x00);
         await wait(CAL_KEY_GAP_MS);
     }
-
     async function typeText(text) {
         for (const ch of text) {
             const key = TYPE_TABLE[ch];
@@ -649,11 +538,9 @@ let kvmTermEnabled = false;
             await tapKey(key[1] ? 0x02 : 0x00, key[0]);
         }
     }
-
     function clearConsole() {
         return tapKey(0x01, 0x0F); 
     }
-
     function showCalibrationStep(text) {
         const box = document.getElementById('uk-kvm-term-message');
         box.innerHTML = '<div class="kvm-term-progress"><div class="ui active inline inverted small loader"></div><span>' +
@@ -661,7 +548,6 @@ let kvmTermEnabled = false;
             '<div class="kvm-term-hint">Do not touch the keyboard. Press Esc to cancel.</div>';
         box.style.display = 'block';
     }
-
     async function calibrate() {
         if (state.calibrating) return;
         if (typeof serialPort === 'undefined' || !serialPort) {
@@ -675,7 +561,6 @@ let kvmTermEnabled = false;
         }
         if (typeof window.closeSettingsOverlay === 'function') window.closeSettingsOverlay();
         if (!confirm(I18N.t('term.calibrateConfirm'))) return;
-
         if (!kvmTermEnabled) setEnabled(true, true);
         state.calibrating = true;
         state.abortCalibration = false;
@@ -683,14 +568,9 @@ let kvmTermEnabled = false;
         state.timer = null;
         overlay.classList.add('kt-idle');
         setStatus('calibrating');
-
-        
         controller.hidState.Modkey = 0x00;
         controller.hidState.KeyboardButtons = [0, 0, 0, 0, 0, 0];
-
         try {
-            
-            
             const outcome = await controller.runExclusive(async function (lease) {
                 state.hidLease = lease;
                 try {
@@ -701,7 +581,6 @@ let kvmTermEnabled = false;
                     await wait(1200);
                     let frame = grabPixels();
                     const geom = KvmTermEngine.measureGrid(frame.data, frame.width, frame.height);
-
                     showCalibrationStep('Step 2/3 – Learning the font (' + geom.cols + '×' + geom.rows +
                         ' grid, ' + geom.cellW + '×' + geom.cellH + ' px cells)…');
                     await clearConsole();
@@ -710,18 +589,15 @@ let kvmTermEnabled = false;
                     await wait(1200);
                     frame = grabPixels();
                     const result = KvmTermEngine.learnGlyphs(frame.data, frame.width, frame.height, geom);
-
                     showCalibrationStep('Step 3/3 – Cleaning up…');
                     await clearConsole();
                     await wait(300);
                     return { geom, result };
                 } finally {
-                    
                     await sendReport(0x00, 0x00).catch(function () {});
                     state.hidLease = null;
                 }
             });
-
             setCalibration(outcome.result.calibration);
             saveSettings();
             const pct = Math.round(outcome.result.accuracy * 100);
@@ -741,9 +617,6 @@ let kvmTermEnabled = false;
             schedule(0);
         }
     }
-
-    
-
     window.addEventListener('keydown', function (e) {
         if (!kvmTermEnabled) return;
         if (state.calibrating) {
@@ -753,8 +626,6 @@ let kvmTermEnabled = false;
             return;
         }
         if (typeof window.isTypingInInput === 'function' && window.isTypingInInput(e)) return;
-        
-        
         if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey &&
             e.key.toLowerCase() === 'c' && selectionActive()) {
             e.preventDefault();
@@ -764,21 +635,16 @@ let kvmTermEnabled = false;
         }
         kick();
     }, true);
-
     window.addEventListener('keyup', function (e) {
         if (kvmTermEnabled && state.calibrating) {
             e.preventDefault();
             e.stopImmediatePropagation();
         }
     }, true);
-
     window.addEventListener('resize', function () {
         state.layoutSig = '';
         if (kvmTermEnabled) layout();
     });
-
-    
-
     Object.assign(window, {
         setKvmTermEnabled: setEnabled,
         toggleTerminalMode: toggleTerminalMode,

@@ -7,21 +7,14 @@
         <meta name="description" content="USB-KVM Web Console">
         <title>USB-KVM</title>
         <link rel="icon" type="image/png" href="favicon.ico">
-        
         <script src="scripts/jquery-3.7.1.min.js"></script>
-        
         <script src="i18n.js"></script>
-        
         <script src="shell.js"></script>
-        
-        
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.4/semantic.min.css" integrity="sha512-ySrYzxj+EI1e9xj/kRYqeDL5l1wW0IWY8pzHNTIZ+vc1D3Z14UDNPbwup4yOUmlRemYjgUXsUZ/xvCQU2ThEAw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.4/semantic.min.js" integrity="sha512-Y/wIVu+S+XJsDL7I+nL50kAVFLMqSdvuLqF2vMoRqiMkmvcqFjEpEgeu6Rx8tpZXKp77J8OUpMKy0m3jLYhbbw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-        
         <link rel="stylesheet" href="main.css">
     </head>
     <body>
-        
         <div id="uk-browser-warning">
             <div class="warning-content">
                 <img class="ui small image" src="img/font_logo.svg" alt="浏览器提示" data-i18n-attr="alt:warn.alt">
@@ -46,81 +39,40 @@
                 </button>
             </div>
         </div>
-
-        
         <div id="uk-menu">
             <div class="brand">
                 <img src="img/font_logo.svg" alt="USB-KVM" width="120">
             </div>
-
-            
             <button id="uk-select-serial-port" class="ui mini basic green icon button" title="连接串口" data-i18n-attr="title:menu.connectSerial"><i class="keyboard icon"></i></button>
             <span id="uk-selected-port" class="selected-port">未连接</span>
-
-            
             <button id="uk-show-paste-box" class="ui mini basic icon button menu-gap-left" title="粘贴到远端" data-i18n-attr="title:menu.paste"><i class="paste icon"></i></button>
-            
             <button id="uk-show-copy-box" class="ui mini basic icon button" title="框选识别" data-i18n-attr="title:menu.ocr"><i class="i cursor icon"></i></button>
-            
             <button id="uk-btn-quick-access" class="ui mini basic icon button" title="快捷键" data-i18n-attr="title:menu.hotkeys"><i class="bolt icon"></i></button>
-            
             <button id="uk-screenshot-btn" class="ui mini basic icon button" title="截图" data-i18n-attr="title:menu.screenshot"><i class="camera icon"></i></button>
-            
             <button id="uk-screen-recorder-btn" class="ui mini basic icon button" title="录屏" data-i18n-attr="title:menu.record" onclick="toggleScreenRecorder()"><i class="film icon"></i></button>
-            
             <button id="uk-btn-onscreen-keyboard" class="ui mini basic icon button" title="屏幕键盘" data-i18n-attr="title:menu.onscreenKeyboard"><i class="keyboard outline icon"></i></button>
-            
             <button id="uk-fullscreen-btn" class="ui mini basic icon button" title="全屏" data-i18n-attr="title:menu.fullscreen"><i class="expand arrows alternate icon"></i></button>
-            
             <button id="uk-refresh-btn" class="ui mini basic icon button" title="刷新页面" data-i18n-attr="title:menu.reload"><i class="refresh icon"></i></button>
-            
             <button id="uk-btn-ctrl-cmd-swap" class="ui mini grey button" title="互换 Ctrl 与 WIN键" data-i18n-attr="title:menu.ctrlCmd" onclick="toggleCtrlCmdSwap()">CTRL ↔ #WIN</button>
-            
             <button id="uk-btn-toggle-rts" class="ui mini blue button disabled" title="USB 路由：LOCAL（需先连接串口）" data-i18n-attr="title:menu.usbRoute" onclick="toggleRts()">USB→LOCAL</button>
-
-            
             <button id="uk-settings-btn" class="ui mini basic button menu-gap-left-auto" onclick="toggleSettingsOverlay()">
                 <i class="blue cog icon"></i> <span data-i18n="menu.settings">设置</span>
             </button>
-
-            
             <button id="uk-hide-menu-btn" class="ui mini icon button"><i class="chevron up icon"></i></button>
         </div>
-
-        
         <video id="uk-video" class="video-view" autoplay playsinline></video>
         <div id="uk-touchscreen"></div>
-
-        
         <div id="uk-stacked-keys-display"></div>
-
-        
         <div id="uk-stack-trigger-indicator"><div class="fill"></div></div>
-
-        
         <div id="uk-no-signal-overlay">
             <span><i class="ui yellow exclamation triangle icon"></i> <span data-i18n="overlay.noSignal">采集卡已连接，但没有收到视频信号</span></span>
         </div>
-
-        
         <div id="uk-paste-box" class="paste-box-container" style="display: none;"></div>
-
-        
         <div id="uk-onscreen-keyboard" class="onscreen-keyboard" style="display: none;"></div>
-
-        
         <div id="uk-quick-access" class="quick-access-panel" style="display: none;"></div>
-
-        
         <div id="uk-copy-box"></div>
-
-        
         <div id="uk-screen-recorder"></div>
-
-        
         <div id="uk-settings-overlay"></div>
-
-        
         <div id="uk-serial-choose-modal" class="serial-choose-modal" style="display: none;" aria-hidden="true">
             <div class="serial-choose-panel">
                 <div class="serial-choose-icon"><i class="large usb icon"></i></div>
@@ -136,8 +88,6 @@
                 </div>
             </div>
         </div>
-
-        
         <div id="uk-kvm-connect-prompt">
             <div class="kvm-prompt-panel">
                 <div class="prompt-icon">
@@ -159,25 +109,19 @@
                 </div>
             </div>
         </div>
-
         <script src="local-kvm.js"></script>
         <script src="kvm-term-engine.js"></script>
         <script src="kvm-term.js"></script>
         <script>
             (function () {
                 'use strict';
-
                 function byId(id) {
                     return document.getElementById(id);
                 }
-
-                
-                
                 function checkBrowserCompatibility() {
                     var supported = ('serial' in navigator) ||
                         !!window.runtime ||
                         !!(window.go && window.go.main && window.go.main.App);
-
                     if (!supported) {
                         var warning = byId('uk-browser-warning');
                         warning.style.display = 'flex';
@@ -186,8 +130,6 @@
                         });
                     }
                 }
-
-                
                 var menu = byId('uk-menu');
                 var hideMenuBtn = byId('uk-hide-menu-btn');
                 var showMenuBtn = document.createElement('button');
@@ -200,18 +142,14 @@
                 showMenuBtn.style.display = 'none';
                 showMenuBtn.innerHTML = '<i class="chevron down icon"></i>';
                 document.body.appendChild(showMenuBtn);
-
                 hideMenuBtn.addEventListener('click', function () {
                     menu.style.display = 'none';
                     showMenuBtn.style.display = 'block';
                 });
-
                 showMenuBtn.addEventListener('click', function () {
                     menu.style.display = 'flex';
                     showMenuBtn.style.display = 'none';
                 });
-
-                
                 byId('uk-proceed-anyway').addEventListener('click', function () {
                     var warning = byId('uk-browser-warning');
                     warning.classList.remove('visible');
@@ -219,29 +157,21 @@
                         warning.style.display = 'none';
                     }, 260);
                 });
-
                 checkBrowserCompatibility();
-
-                
                 $('.ui.dropdown').dropdown({
                     action: 'nothing' 
                 });
                 $('.ui.checkbox').checkbox();
-
-                
                 $('#uk-onscreen-keyboard').load('onscreen-keyboard.html');
                 $('#uk-paste-box').load('paste-box.html');
                 $('#uk-quick-access').load('quick-access.html');
                 $('#uk-copy-box').load('copy-box.html');
                 $('#uk-screen-recorder').load('screen-recorder.html');
                 $('#uk-settings-overlay').load('settings.html', function () {
-                    
                     if (typeof setupBaudrateChangeHandler === 'function') {
                         setupBaudrateChangeHandler();
                     }
                 });
-
-                
                 byId('uk-screenshot-btn').addEventListener('click', async function () {
                     try {
                         var video = byId('uk-video');
@@ -252,13 +182,11 @@
                             });
                             return;
                         }
-
                         var canvas = document.createElement('canvas');
                         canvas.width = video.videoWidth;
                         canvas.height = video.videoHeight;
                         var ctx = canvas.getContext('2d');
                         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
                         canvas.toBlob(async function (blob) {
                             if (!blob) {
                                 $('body').toast({
@@ -267,10 +195,8 @@
                                 });
                                 return;
                             }
-
                             var timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
                             var filename = 'KVM-Screenshot-' + timestamp + '.png';
-
                             if ('showSaveFilePicker' in window) {
                                 try {
                                     var handle = await window.showSaveFilePicker({
@@ -283,7 +209,6 @@
                                     var writable = await handle.createWritable();
                                     await writable.write(blob);
                                     await writable.close();
-
                                     $('body').toast({
                                         message: '<i class="check icon"></i> ' + I18N.t('toast.screenshotSaved'),
                                         class: 'success'
@@ -306,7 +231,6 @@
                                 a.click();
                                 document.body.removeChild(a);
                                 URL.revokeObjectURL(url);
-
                                 $('body').toast({
                                     message: '<i class="download icon"></i> ' + I18N.t('toast.screenshotDownloading'),
                                     class: 'info'
@@ -321,15 +245,11 @@
                         });
                     }
                 });
-
-                
                 byId('uk-btn-quick-access').addEventListener('click', function () {
                     if (typeof toggleQuickAccess === 'function') {
                         toggleQuickAccess();
                     }
                 });
-
-                
                 byId('uk-show-copy-box').addEventListener('click', function () {
                     if (typeof startCopyBoxSelection === 'function') {
                         startCopyBoxSelection();

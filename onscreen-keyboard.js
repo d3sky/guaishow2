@@ -1,15 +1,6 @@
-/*
-    onscreen-keyboard.js
-
-    Floating virtual keyboard. Supports dragging, full-width mode, sticky
-    modifiers and a "hold" mode that latches up to MAX_HOLD_KEYS regular keys.
-*/
-
 (function () {
     'use strict';
-
     const MAX_HOLD_KEYS = 6;
-
     let keyboardVisible = false;
     let keyboardFullWidth = false;
     let keyboardDragging = false;
@@ -22,22 +13,16 @@
     let capsLockHeld = false;
     const keyboardPos = { x: 0, y: 0 };
     let listenersBound = false;
-
     function byId(id) {
         return document.getElementById(id);
     }
-
     function unwrapElement(value) {
         return (value && value.jquery) ? value[0] : value;
     }
-
     function toast(options) {
         const $ = window.jQuery || window.$;
         if ($) $('body').toast(options);
     }
-
-    
-    
     function measureOuter(el) {
         if (!el) return { width: 0, height: 0 };
         if (el.offsetWidth || el.offsetHeight) {
@@ -53,24 +38,19 @@
         el.style.visibility = previousVisibility;
         return { width, height };
     }
-
     function centerKeyboard() {
         const keyboard = byId('uk-onscreen-keyboard');
         if (!keyboard) return;
-
         const { width, height } = measureOuter(keyboard);
         keyboardPos.x = (window.innerWidth - width) / 2;
         keyboardPos.y = window.innerHeight - height - 20;
-
         keyboard.style.left = keyboardPos.x + 'px';
         keyboard.style.top = keyboardPos.y + 'px';
         keyboard.style.bottom = 'auto';
     }
-
     function toggleOnscreenKeyboard() {
         const keyboard = byId('uk-onscreen-keyboard');
         if (!keyboard) return;
-
         keyboardVisible = !keyboardVisible;
         if (keyboardVisible) {
             keyboard.style.display = 'block';
@@ -80,14 +60,11 @@
             releaseAllModifiers();
         }
     }
-
     function toggleKeyboardSize() {
         const keyboard = byId('uk-onscreen-keyboard');
         if (!keyboard) return;
-
         const icon = document.querySelector('#uk-btn-toggle-keyboard-size i');
         keyboardFullWidth = !keyboardFullWidth;
-
         if (keyboardFullWidth) {
             keyboard.classList.add('fullwidth');
             if (icon) {
@@ -107,25 +84,20 @@
             centerKeyboard();
         }
     }
-
     function handleKeyPress(keyArg) {
         const keyEl = unwrapElement(keyArg);
         if (!keyEl) return;
-
         const keyCode = parseInt(keyEl.getAttribute('data-key'), 10);
         const isModifier = keyEl.classList.contains('modifier-key');
         const isRightKey = keyEl.classList.contains('key-shift-right') ||
             keyEl.classList.contains('key-ctrl-right') ||
             keyEl.classList.contains('key-alt-right');
-
         if (isModifier) {
             toggleModifierKey(keyEl, keyCode, isRightKey);
             return;
         }
-
         if (holdModeEnabled) {
             const keyIdentifier = keyCode + (isRightKey ? '_right' : '_left');
-
             if (heldKeys.has(keyIdentifier)) {
                 const heldData = heldKeys.get(keyIdentifier);
                 heldData.el.classList.remove('active', 'held');
@@ -148,23 +120,19 @@
             sendVirtualKeyPress(keyCode, isRightKey);
         }
     }
-
     function handleKeyRelease(keyArg) {
         const keyEl = unwrapElement(keyArg);
         if (!keyEl) return;
-
         const keyCode = parseInt(keyEl.getAttribute('data-key'), 10);
         const isModifier = keyEl.classList.contains('modifier-key');
         const isRightKey = keyEl.classList.contains('key-shift-right') ||
             keyEl.classList.contains('key-ctrl-right') ||
             keyEl.classList.contains('key-alt-right');
-
         if (!isModifier && !holdModeEnabled) {
             keyEl.classList.remove('active');
             sendVirtualKeyRelease(keyCode, isRightKey);
         }
     }
-
     function updateModifierState(target, isHeld) {
         let nodes = [];
         if (typeof target === 'string') {
@@ -182,7 +150,6 @@
             else node.classList.remove('held');
         }
     }
-
     function toggleModifierKey(keyArg, keyCode, isRightKey = false) {
         if (keyCode === 16) {
             shiftHeld = !shiftHeld;
@@ -209,7 +176,6 @@
             setTimeout(() => sendVirtualKeyRelease(91, false), 50);
         }
     }
-
     function releaseAllModifiers() {
         if (shiftHeld) {
             sendVirtualKeyRelease(16, false);
@@ -231,7 +197,6 @@
             updateModifierState('.key-caps', false);
         }
     }
-
     function releaseAllHeldKeys() {
         heldKeys.forEach((heldData, keyIdentifier) => {
             const keyCode = parseInt(keyIdentifier.split('_')[0], 10);
@@ -240,11 +205,9 @@
         });
         heldKeys.clear();
     }
-
     function toggleHoldMode() {
         holdModeEnabled = !holdModeEnabled;
         const button = byId('uk-btn-toggle-hold-mode');
-
         if (holdModeEnabled) {
             if (button) {
                 button.setAttribute('title', I18N.t('kbd.holdTitleOn'));
@@ -258,23 +221,19 @@
             releaseAllHeldKeys();
         }
     }
-
     document.addEventListener('i18n:change', function () {
         const button = byId('uk-btn-toggle-hold-mode');
         if (button) {
             button.setAttribute('title', I18N.t(holdModeEnabled ? 'kbd.holdTitleOn' : 'kbd.holdTitleOff'));
         }
     });
-
     function isModifierKeyCode(keyCode) {
         return keyCode === 16 || keyCode === 17 || keyCode === 18 ||
             keyCode === 91 || keyCode === 92 || keyCode === 93;
     }
-
     function sendVirtualKeyPress(keyCode, isRightModifier = false) {
         const ctl = (typeof controller !== 'undefined' && controller) ? controller : null;
         if (!ctl) return;
-
         if (isModifierKeyCode(keyCode)) {
             const code = (typeof swapCtrlCmd === 'function') ? swapCtrlCmd(keyCode) : keyCode;
             const pending = ctl.SetModifierKey(code, isRightModifier);
@@ -284,11 +243,9 @@
             if (pending && typeof pending.catch === 'function') pending.catch(() => {});
         }
     }
-
     function sendVirtualKeyRelease(keyCode, isRightModifier = false) {
         const ctl = (typeof controller !== 'undefined' && controller) ? controller : null;
         if (!ctl) return;
-
         if (isModifierKeyCode(keyCode)) {
             const code = (typeof swapCtrlCmd === 'function') ? swapCtrlCmd(keyCode) : keyCode;
             const pending = ctl.UnsetModifierKey(code, isRightModifier);
@@ -298,53 +255,42 @@
             if (pending && typeof pending.catch === 'function') pending.catch(() => {});
         }
     }
-
     function initializeOnscreenKeyboard() {
         if (!byId('uk-onscreen-keyboard')) return;
-
         centerKeyboard();
         if (listenersBound) return;
         listenersBound = true;
-
         const dragBar = document.querySelector('.keyboard-drag-bar');
         if (dragBar) {
             dragBar.addEventListener('mousedown', function (e) {
                 if (e.target && e.target.closest && e.target.closest('button')) return;
                 if (keyboardFullWidth) return;
-
                 keyboardDragging = true;
                 keyboardOffset.x = e.clientX - keyboardPos.x;
                 keyboardOffset.y = e.clientY - keyboardPos.y;
                 e.preventDefault();
             });
         }
-
         document.addEventListener('mousemove', function (e) {
             if (!keyboardDragging) return;
             const keyboard = byId('uk-onscreen-keyboard');
             if (!keyboard) return;
-
             const newX = e.clientX - keyboardOffset.x;
             const newY = e.clientY - keyboardOffset.y;
             const { width, height } = measureOuter(keyboard);
-
             const minX = width / 2;
             const maxX = window.innerWidth - (width / 2);
             const minY = 0;
             const maxY = window.innerHeight - height;
-
             keyboardPos.x = Math.max(minX, Math.min(newX, maxX));
             keyboardPos.y = Math.max(minY, Math.min(newY, maxY));
-
             keyboard.style.left = keyboardPos.x + 'px';
             keyboard.style.top = keyboardPos.y + 'px';
             keyboard.style.bottom = 'auto';
         });
-
         document.addEventListener('mouseup', function () {
             if (keyboardDragging) keyboardDragging = false;
         });
-
         document.querySelectorAll('.key').forEach(function (keyEl) {
             keyEl.addEventListener('mousedown', function (e) {
                 e.preventDefault();
@@ -360,7 +306,6 @@
             });
         });
     }
-
     function onReady(fn) {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', fn, { once: true });
@@ -368,12 +313,10 @@
             fn();
         }
     }
-
     function bindControl(id, handler) {
         const el = byId(id);
         if (el) el.addEventListener('click', handler);
     }
-
     onReady(function () {
         bindControl('uk-btn-onscreen-keyboard', toggleOnscreenKeyboard);
         bindControl('uk-btn-close-keyboard', toggleOnscreenKeyboard);
@@ -381,7 +324,6 @@
         bindControl('uk-btn-toggle-hold-mode', toggleHoldMode);
         setTimeout(initializeOnscreenKeyboard, 100);
     });
-
     Object.assign(window, {
         toggleOnscreenKeyboard,
         initializeOnscreenKeyboard,

@@ -2,12 +2,12 @@
   "schema": 1,
   "packs": {
     "app": {
-      "version": "223d8dc46286",
-      "size": 380630,
-      "sha256": "b2218bec34ff52bd860d0f69ae4c5c6124e4254c0ec3cde9a6748d5cfe07652e",
+      "version": "91cda9f386bb",
+      "size": 378305,
+      "sha256": "d4199b1ea78bd92eaef1f2037408ed9b0623de74599835d594902fe74dc85917",
       "stage": "boot",
       "updateMode": "prompt",
-      "url": "https://kvm.guai.show/scripts/desktop/packs/app-223d8dc46286.zip"
+      "url": "https://kvm.guai.show/scripts/desktop/packs/app-91cda9f386bb.zip"
     },
     "fomantic": {
       "version": "46d7b3ab9c16",

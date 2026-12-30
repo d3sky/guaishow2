@@ -1,11 +1,8 @@
-<!-- Settings overlay, loaded into #uk-settings-overlay -->
 <div class="settings-panel">
-    
     <button class="settings-close-btn ui circular icon button" onclick="closeSettingsOverlay()">
         <i class="close icon"></i>
     </button>
     <div class="settings-layout">
-        
         <div class="settings-menu-col">
             <div class="ui secondary vertical menu settings-category-menu">
                 <a class="item active" data-tab="display">
@@ -28,16 +25,13 @@
                 </a>
             </div>
         </div>
-        
         <div class="settings-content-col">
-            
             <div class="settings-tab-content active" data-tab="display">
                 <h3 class="ui header">
                     <i class="tv icon"></i>
                     <div class="content" data-i18n="settings.display.title">显示</div>
                 </h3>
                 <div class="ui divider"></div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.lang.label">界面语言</label>
                     <p class="field-description" data-i18n="settings.lang.desc">默认跟随系统语言，也可以手动指定。</p>
@@ -47,7 +41,6 @@
                         <option value="en" data-i18n="settings.lang.en">English</option>
                     </select>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.videoDevice">视频输入设备</label>
                     <p class="field-description" data-i18n-html="settings.display.videoDeviceDesc">
@@ -70,7 +63,6 @@
                         </button>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.resolution">分辨率</label>
                     <p class="field-description" data-i18n-html="settings.display.resolutionDesc">HDMI采集输出「分辨率@帧率」，默认保持「自动」即可；<br>与USB协商速率有关，如无法显示可手动调低「分辨率@帧率」</p>
@@ -78,7 +70,6 @@
                         <option value="auto" selected data-i18n="settings.display.auto">自动</option>
                     </select>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.captureProps">采集属性</label>
                     <p class="field-description" data-i18n="settings.display.capturePropsDesc">当前视频采集设备的信息。</p>
@@ -88,7 +79,6 @@
                         </tbody>
                     </table>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.fullscreen">全屏</label>
                     <p class="field-description" data-i18n="settings.display.fullscreenDesc">进入或退出浏览器全屏。</p>
@@ -96,7 +86,6 @@
                         <i class="expand icon"></i> <span data-i18n="settings.display.toggleFullscreen">切换全屏</span>
                     </button>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.sharpening">图像锐化</label>
                     <p class="field-description" data-i18n="settings.display.sharpeningDesc">远端画面是终端时建议开启。可用时走 WebGL，不影响帧率。</p>
@@ -105,7 +94,6 @@
                         <label data-i18n="settings.display.sharpeningEnable">启用图像锐化</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.display.terminal">终端模式</label>
                     <p class="field-description" data-i18n="settings.display.terminalDesc">从视频画面重建远端文本控制台，并以清晰可选中的文字终端叠在采集画面上。需在远端处于 Linux shell 提示符时做一次校准。不可与图像锐化同时使用。</p>
@@ -127,15 +115,12 @@
                     </button>
                 </div>
             </div>
-
-            
             <div class="settings-tab-content" data-tab="audio">
                 <h3 class="ui header">
                     <i class="volume up icon"></i>
                     <div class="content" data-i18n="settings.audio.title">音频</div>
                 </h3>
                 <div class="ui divider"></div>
-
                  <div class="settings-field">
                     <label data-i18n="settings.audio.enable">启用音频</label>
                     <p class="field-description" data-i18n="settings.audio.enableDesc">打开或关闭远端画面的声音。</p>
@@ -144,7 +129,6 @@
                         <label data-i18n="settings.audio.enable">启用音频</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.audio.gain">额外增益</label>
                     <p class="field-description" data-i18n="settings.audio.gainDesc">采集卡音源偏小或偏大时，用来调节音量。1.0 倍是原始音量；低于 1.0 倍减弱，高于 1.0 倍放大。增益过高可能出现削波或失真。</p>
@@ -152,15 +136,12 @@
                     <div id="uk-extra-gain-slider" class="ui labeled ticked slider"></div>
                 </div>
             </div>
-
-            
             <div class="settings-tab-content" data-tab="keyboard-mouse">
                 <h3 class="ui header">
                     <i class="keyboard icon"></i>
                     <div class="content" data-i18n="settings.kbm.title">键盘和鼠标</div>
                 </h3>
                 <div class="ui divider"></div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.showCursor">显示本地光标</label>
                     <p class="field-description" data-i18n="settings.kbm.showCursorDesc">是否在远端画面上显示本机鼠标指针。</p>
@@ -169,7 +150,6 @@
                         <label data-i18n="settings.kbm.showCursor">显示本地光标</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.circleCursor">鼠标指针改为圆圈</label>
                     <p class="field-description" data-i18n="settings.kbm.circleCursorDesc">将网页鼠标指针换成圆圈样式。</p>
@@ -178,7 +158,6 @@
                         <label data-i18n="settings.kbm.circleCursor">鼠标指针改为圆圈</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.invertScroll">反转滚轮</label>
                     <p class="field-description" data-i18n="settings.kbm.invertScrollDesc">反转远端画面上的滚轮方向。</p>
@@ -187,7 +166,6 @@
                         <label data-i18n="settings.kbm.invertScroll">反转滚轮</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.relativeMouse">相对鼠标</label>
                     <p class="field-description" data-i18n="settings.kbm.relativeMouseDesc">开启或关闭相对鼠标模式。</p>
@@ -196,15 +174,12 @@
                         <label data-i18n="settings.kbm.relativeMouseMode">相对鼠标模式</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.sensitivity">相对鼠标灵敏度</label>
                     <p class="field-description" data-i18n="settings.kbm.sensitivityDesc">调节相对鼠标模式下的移动灵敏度。</p>
                     <br>
                     <div id="uk-relative-mouse-sensitivity" class="ui labeled ticked slider"></div>
                 </div>  
-
-
                 <div class="settings-field">
                     <label data-i18n="settings.kbm.jiggler">鼠标防休眠</label>
                     <p class="field-description" data-i18n="settings.kbm.jigglerDesc">空闲 30 秒后轻微移动鼠标，避免远端进入休眠。</p>
@@ -213,7 +188,6 @@
                         <label data-i18n="settings.kbm.jigglerEnable">启用鼠标防休眠</label>
                     </div>
                 </div>
-
                  <div class="settings-field">
                     <label data-i18n="settings.kbm.askOnPaste">粘贴时询问</label>
                     <p class="field-description" data-i18n="settings.kbm.askOnPasteDesc">按 Ctrl+V 时询问：把快捷键发给远端，还是输入本机剪贴板内容。</p>
@@ -223,15 +197,12 @@
                     </div>
                 </div>
             </div>
-
-            
             <div class="settings-tab-content" data-tab="hotkeys">
                 <h3 class="ui header">
                     <i class="bolt icon"></i>
                     <div class="content" data-i18n="settings.hotkeys.title">快捷键</div>
                 </h3>
                 <div class="ui divider"></div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.hotkeys.stack">组合键</label>
                     <p class="field-description" data-i18n="settings.hotkeys.stackDesc">逐个按下按键，再一次发出去。适合本机会先截获的组合，例如 Ctrl + Alt + Del。</p>
@@ -240,7 +211,6 @@
                         <label data-i18n="settings.hotkeys.stackEnable">启用组合键</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.hotkeys.toggleKey">组合键切换键</label>
                     <p class="field-description" data-i18n="settings.hotkeys.toggleKeyDesc">用来进入组合键模式并发送的按键。建议选一个平时很少用的键。</p>
@@ -253,7 +223,6 @@
                         <option value="ScrollLock">Scroll Lock</option>
                     </select>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.hotkeys.longPress">组合键长按时间</label>
                     <p class="field-description" data-i18n="settings.hotkeys.longPressDesc">按住切换键多久后进入组合键模式。设为 0 则关闭长按，短按就会进入。</p>
@@ -261,8 +230,6 @@
                     <div id="uk-stack-key-long-press-slider" class="ui labeled ticked slider"></div>
                 </div>
             </div>
-
-            
             <div class="settings-tab-content" data-tab="advanced">
                 <h3 class="ui header">
                     <i class="cogs icon"></i>
@@ -289,7 +256,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.advanced.reset">重置 HID 设备</label>
                     <p class="field-description" data-i18n="settings.advanced.resetDesc">键盘或鼠标没有响应时，重置远端 HID。</p>
@@ -297,7 +263,6 @@
                         <i class="red refresh icon"></i> <span data-i18n="settings.advanced.resetBtn">重置 HID</span>
                     </button>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.advanced.save">保存到浏览器本地存储</label>
                     <p class="field-description" data-i18n="settings.advanced.saveDesc">是否把设置保存在浏览器的本地存储中。</p>
@@ -306,7 +271,6 @@
                         <label data-i18n="settings.advanced.saveEnable">保存设置到本地存储</label>
                     </div>
                 </div>
-
                 <div class="settings-field">
                     <label data-i18n="settings.advanced.clear">清除配置</label>
                     <p class="field-description" data-i18n="settings.advanced.clearDesc">清除本地保存的全部设置，并恢复为初始状态（页面将刷新）。</p>
@@ -315,8 +279,6 @@
                     </button>
                 </div>
             </div>  
-
-            
             <div class="settings-tab-content" data-tab="about">
                 <h3 class="ui header">
                     <i class="info circle icon"></i>
@@ -324,16 +286,13 @@
                 </h3>
                 <div class="ui divider"></div>
                 <div class="about-block" style="margin-top: 2.0em;font-size: 0.95em;">
-                    
                     <p class="about-lead" style=" line-height: 1.6;">
                        <strong>USB-KVM 硬件</strong><br>采用MS2109 HDMI视频采集搭配CH9329实现USB键鼠，完成基本的KVM功能与一路可切换的USB。由于KVM三流转出为USB设备，适用硬件更为宽泛。
                     </p>
                     <p class="about-lead" style=" line-height: 1.6;margin-bottom: 1.6em">
                        <strong>USB-KVM Viewer</strong><br>一种近程控制方案，搭配USB-KVM硬件使用。可方便的对NAS服务器等无头计算机的现场调试救援。
                     </p>
-
                 </div>
-
                 <div class="ui divider" style="margin-top: 2em; margin-bottom: 1.5em;"></div>
                     <p class="about-meta">
                         <small><a class="about-link" href="https://docs.guai.show/" target="_blank" rel="noopener noreferrer">USB-KVM</a><span id="uk-about-version"></span>
@@ -343,7 +302,6 @@
         </div>
     </div>
 </div>
-
 <div id="uk-factory-reset-modal" aria-hidden="true">
     <div class="factory-reset-panel" role="dialog" aria-labelledby="uk-factory-reset-title">
         <div class="reset-icon"><i class="warning sign icon"></i></div>
@@ -357,10 +315,7 @@
         </div>
     </div>
 </div>
-
 <script>
-
-
 const SETTINGS_TEMPLATE = {
     enableAudio: true,
     extraGain: 1.0,
@@ -370,7 +325,7 @@ const SETTINGS_TEMPLATE = {
     relativeMouseMode: false,
     mouseJiggler: false,
     ctrlCmdSwap: false,
-    askOnPaste: false,
+    askOnPaste: true,
     relativeMouseSensitivity: 1.0,
     baudrate: 115200,
     saveToLocalStorage: true,
@@ -385,10 +340,7 @@ const SETTINGS_TEMPLATE = {
     stackKeyToggle: 'ShiftRight',
     stackKeyLongPress: 1.0
 };
-
 const SETTINGS_KEY = 'usb_kvm_settings';
-
-
 function initalizeUIElements(){
     $('#uk-relative-mouse-sensitivity').slider({
         min: 0.5,
@@ -402,7 +354,6 @@ function initalizeUIElements(){
             setTimeout(saveSettingsToLocalStorage, 50);
         }
     });
-
     $('#uk-extra-gain-slider').slider({
         min: 0.5,
         max: 3,
@@ -415,7 +366,6 @@ function initalizeUIElements(){
             setTimeout(saveSettingsToLocalStorage, 50);
         }
     });
-
     $('#uk-stack-key-long-press-slider').slider({
         min: 0,
         max: 5,
@@ -428,7 +378,6 @@ function initalizeUIElements(){
             setTimeout(saveSettingsToLocalStorage, 50);
         }
     });
-
     $('#uk-stack-key-toggle-dropdown').dropdown();
     if (typeof populateCaptureModeDropdown === 'function') {
         populateCaptureModeDropdown();
@@ -445,7 +394,6 @@ function initalizeUIElements(){
     }
 }
 initalizeUIElements();
-
 function toggleStackKeysEnabled() {
     const chk = document.getElementById('uk-chk-settings-stack-keys-enabled');
     const enabled = chk ? chk.checked : true;
@@ -453,16 +401,12 @@ function toggleStackKeysEnabled() {
         setStackKeysEnabled(enabled);
     }
 }
-
-
 function onStackKeyToggleChange() {
     const value = document.getElementById('uk-stack-key-toggle-dropdown')?.value;
     if (value && typeof setStackKeyToggle === 'function') {
         setStackKeyToggle(value);
     }
 }
-
-
 function getCurrentSettings() {
     const settings = {};
     settings.enableAudio = document.getElementById('uk-chk-settings-enable-audio')?.checked ?? SETTINGS_TEMPLATE.enableAudio;
@@ -478,7 +422,6 @@ function getCurrentSettings() {
     settings.terminalMode = (typeof kvmTermEnabled !== 'undefined') ? kvmTermEnabled : SETTINGS_TEMPLATE.terminalMode;
     settings.terminalScaleToFit = (typeof getKvmTermScaleToFit === 'function') ? getKvmTermScaleToFit() : SETTINGS_TEMPLATE.terminalScaleToFit;
     settings.terminalCalibration = (typeof getKvmTermCalibration === 'function') ? getKvmTermCalibration() : SETTINGS_TEMPLATE.terminalCalibration;
-    
     settings.videoDeviceOverride = (typeof getVideoDeviceOverride === 'function') ? getVideoDeviceOverride() : SETTINGS_TEMPLATE.videoDeviceOverride;
     if (typeof getCaptureResolutionOverride === 'function' && typeof getCaptureFrameRateOverride === 'function') {
         settings.captureResolution = getCaptureResolutionOverride();
@@ -493,22 +436,15 @@ function getCurrentSettings() {
     settings.stackKeysEnabled = document.getElementById('uk-chk-settings-stack-keys-enabled')?.checked ?? SETTINGS_TEMPLATE.stackKeysEnabled;
     settings.stackKeyToggle = (typeof stackKeyToggleCode !== 'undefined') ? stackKeyToggleCode : SETTINGS_TEMPLATE.stackKeyToggle;
     settings.stackKeyLongPress = (typeof stackKeyLongPressMs !== 'undefined') ? (stackKeyLongPressMs / 1000) : SETTINGS_TEMPLATE.stackKeyLongPress;
-
-    
     const baudrateRadio = document.querySelector('input[name="baudrate"]:checked');
     settings.baudrate = baudrateRadio ? parseInt(baudrateRadio.value) : SETTINGS_TEMPLATE.baudrate;
-    
     settings.ctrlCmdSwap = (typeof ctrlCmdSwapEnabled !== 'undefined') ? ctrlCmdSwapEnabled : SETTINGS_TEMPLATE.ctrlCmdSwap;
     settings.saveToLocalStorage = document.getElementById('uk-chk-settings-save-settings')?.checked ?? SETTINGS_TEMPLATE.saveToLocalStorage;
-    
     return settings;
 }
-
-
 function saveSettingsToLocalStorage() {
     const saveEnabled = document.getElementById('uk-chk-settings-save-settings')?.checked ?? true;
     if (!saveEnabled) return;
-    
     try {
         const settings = getCurrentSettings();
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -517,23 +453,17 @@ function saveSettingsToLocalStorage() {
         console.error('Failed to save settings to localStorage:', e);
     }
 }
-
-
 function loadSettingsFromLocalStorage() {
     try {
         const savedData = localStorage.getItem(SETTINGS_KEY);
         if (!savedData) return null;
-        
         const parsedData = JSON.parse(savedData);
-        
-        
         const settings = { ...SETTINGS_TEMPLATE };
         for (const key in SETTINGS_TEMPLATE) {
             if (parsedData.hasOwnProperty(key)) {
                 settings[key] = parsedData[key];
             }
         }
-        
         console.log('Settings loaded from localStorage:', settings);
         return settings;
     } catch (e) {
@@ -541,17 +471,12 @@ function loadSettingsFromLocalStorage() {
         return null;
     }
 }
-
-
 function applySettingsToUI(settings) {
     if (!settings) return;
-    
-    
     const audioChk = document.getElementById('uk-chk-settings-enable-audio');
     if (audioChk && settings.hasOwnProperty('enableAudio')) {
         audioChk.checked = settings.enableAudio;
         $('#uk-enable-audio-checkbox').checkbox(settings.enableAudio ? 'check' : 'uncheck');
-        
         if (typeof audioEnabled !== 'undefined') {
             audioEnabled = settings.enableAudio;
             if (window.kvmAudioContext) {
@@ -560,16 +485,12 @@ function applySettingsToUI(settings) {
             }
         }
     }
-
-    
     if (settings.hasOwnProperty('extraGain')) {
         if (typeof setExtraGain === 'function') {
             setExtraGain(settings.extraGain);
         }
         $('#uk-extra-gain-slider').slider('set value', settings.extraGain);
     }
-
-    
     const cursorChk = document.getElementById('uk-chk-settings-show-local-cursor');
     if (cursorChk && settings.hasOwnProperty('showLocalCursor')) {
         cursorChk.checked = settings.showLocalCursor;
@@ -578,8 +499,6 @@ function applySettingsToUI(settings) {
             showLocalCursor = settings.showLocalCursor;
         }
     }
-
-    
     const circleCursorChk = document.getElementById('uk-chk-settings-circle-cursor');
     if (circleCursorChk) {
         const circleEnabled = settings.hasOwnProperty('circleCursor') ? settings.circleCursor : true;
@@ -592,8 +511,6 @@ function applySettingsToUI(settings) {
     if (typeof applyLocalCursorStyle === 'function') {
         applyLocalCursorStyle();
     }
-    
-    
     const scrollChk = document.getElementById('uk-chk-settings-invert-scrollwheel');
     if (scrollChk && settings.hasOwnProperty('invertScrollwheel')) {
         scrollChk.checked = settings.invertScrollwheel;
@@ -602,8 +519,6 @@ function applySettingsToUI(settings) {
             invertScrollEnabled = settings.invertScrollwheel;
         }
     }
-    
-    
     const mouseChk = document.getElementById('uk-chk-settings-relative-mouse-mode');
     if (mouseChk && settings.hasOwnProperty('relativeMouseMode')) {
         mouseChk.checked = settings.relativeMouseMode;
@@ -613,16 +528,12 @@ function applySettingsToUI(settings) {
             controller.Config.AbsoluteMode = !relativeMouseEnabled;
         }
     }
-    
-    
     if (settings.hasOwnProperty('uk-relative-mouse-sensitivity')) {
         if (typeof relativeMouseSensitivity !== 'undefined') {
             relativeMouseSensitivity = settings.relativeMouseSensitivity;
         }
         $('#uk-relative-mouse-sensitivity').slider('set value', settings.relativeMouseSensitivity);
     }
-    
-    
     const jigglerChk = document.getElementById('uk-chk-settings-mouse-jiggler');
     if (jigglerChk && settings.hasOwnProperty('mouseJiggler')) {
         jigglerChk.checked = settings.mouseJiggler;
@@ -631,8 +542,6 @@ function applySettingsToUI(settings) {
             window.setMouseJigglerEnabled(settings.mouseJiggler);
         }
     }
-    
-    
     const pasteChk = document.getElementById('uk-chk-settings-ask-on-paste');
     if (pasteChk && settings.hasOwnProperty('askOnPaste')) {
         pasteChk.checked = settings.askOnPaste;
@@ -641,16 +550,12 @@ function applySettingsToUI(settings) {
             askOnPasteEnabled = settings.askOnPaste;
         }
     }
-    
-    
     if (settings.hasOwnProperty('baudrate')) {
         const baudrateRadio = document.querySelector(`input[name="baudrate"][value="${settings.baudrate}"]`);
         if (baudrateRadio) {
             baudrateRadio.checked = true;
         }
     }
-    
-    
     if (settings.hasOwnProperty('ctrlCmdSwap') && typeof ctrlCmdSwapEnabled !== 'undefined') {
         ctrlCmdSwapEnabled = settings.ctrlCmdSwap;
         const swapBtn = document.getElementById('uk-btn-ctrl-cmd-swap');
@@ -664,15 +569,11 @@ function applySettingsToUI(settings) {
             }
         }
     }
-    
-    
     const saveChk = document.getElementById('uk-chk-settings-save-settings');
     if (saveChk && settings.hasOwnProperty('saveToLocalStorage')) {
         saveChk.checked = settings.saveToLocalStorage;
         $('#uk-save-settings-checkbox').checkbox(settings.saveToLocalStorage ? 'check' : 'uncheck');
     }
-
-    
     const sharpenChk = document.getElementById('uk-chk-settings-image-sharpening');
     if (sharpenChk && settings.hasOwnProperty('imageSharpening')) {
         sharpenChk.checked = settings.imageSharpening;
@@ -686,8 +587,6 @@ function applySettingsToUI(settings) {
             }
         }
     }
-
-    
     if (settings.hasOwnProperty('terminalCalibration') && typeof setKvmTermCalibration === 'function') {
         setKvmTermCalibration(settings.terminalCalibration);
     }
@@ -697,9 +596,6 @@ function applySettingsToUI(settings) {
     if (settings.hasOwnProperty('terminalMode') && typeof setKvmTermEnabled === 'function') {
         setKvmTermEnabled(settings.terminalMode, true);
     }
-
-    
-    
     if (settings.hasOwnProperty('videoDeviceOverride')) {
         if (typeof setVideoDeviceOverride === 'function') {
             setVideoDeviceOverride(settings.videoDeviceOverride);
@@ -708,8 +604,6 @@ function applySettingsToUI(settings) {
             refreshVideoDeviceSelector();
         }
     }
-
-    
     if (typeof captureModeUiSilent !== 'undefined') captureModeUiSilent = true;
     if (settings.hasOwnProperty('captureResolution') && typeof setCaptureResolutionOverride === 'function') {
         setCaptureResolutionOverride(settings.captureResolution);
@@ -724,8 +618,6 @@ function applySettingsToUI(settings) {
         syncCaptureModeDropdownUi();
     }
     if (typeof captureModeUiSilent !== 'undefined') captureModeUiSilent = false;
-
-    
     const stackChk = document.getElementById('uk-chk-settings-stack-keys-enabled');
     if (stackChk && settings.hasOwnProperty('stackKeysEnabled')) {
         stackChk.checked = settings.stackKeysEnabled;
@@ -734,27 +626,20 @@ function applySettingsToUI(settings) {
             setStackKeysEnabled(settings.stackKeysEnabled);
         }
     }
-
-    
     if (settings.hasOwnProperty('stackKeyToggle')) {
         if (typeof setStackKeyToggle === 'function') {
             setStackKeyToggle(settings.stackKeyToggle);
         }
         $('#uk-stack-key-toggle-dropdown').dropdown('set selected', settings.stackKeyToggle);
     }
-
-    
     if (settings.hasOwnProperty('stackKeyLongPress')) {
         if (typeof setStackKeyLongPress === 'function') {
             setStackKeyLongPress(settings.stackKeyLongPress);
         }
         $('#uk-stack-key-long-press-slider').slider('set value', settings.stackKeyLongPress);
     }
-
     console.log('Settings applied to UI');
 }
-
-
 function clearSettingsFromLocalStorage() {
     try {
         localStorage.removeItem(SETTINGS_KEY);
@@ -767,25 +652,20 @@ function clearSettingsFromLocalStorage() {
         console.error('Failed to clear settings from localStorage:', e);
     }
 }
-
 function showFactoryResetConfirm() {
     const modal = document.getElementById('uk-factory-reset-modal');
     if (!modal) return;
     modal.classList.add('visible');
     modal.setAttribute('aria-hidden', 'false');
 }
-
 function hideFactoryResetConfirm() {
     const modal = document.getElementById('uk-factory-reset-modal');
     if (!modal) return;
     modal.classList.remove('visible');
     modal.setAttribute('aria-hidden', 'true');
 }
-
-
 async function factoryResetSettings() {
     hideFactoryResetConfirm();
-
     try {
         if (typeof disconnectSerialPort === 'function') {
             await disconnectSerialPort({ clearSaved: true });
@@ -797,7 +677,6 @@ async function factoryResetSettings() {
     } catch (e) {
         console.warn('disconnect during factory reset failed:', e);
     }
-
     try {
         localStorage.removeItem(SETTINGS_KEY);
         localStorage.removeItem('usb_kvm_last_serial_port');
@@ -810,14 +689,12 @@ async function factoryResetSettings() {
         });
         return;
     }
-
     $('body').toast({
         message: '<i class="undo icon"></i> ' + (typeof I18N !== 'undefined' ? I18N.t('settings.advanced.clearDone') : '已恢复初始配置，正在刷新…'),
         class: 'info'
     });
     setTimeout(() => { window.location.reload(); }, 400);
 }
-
 (function setupFactoryResetModal() {
     const modal = document.getElementById('uk-factory-reset-modal');
     const confirmBtn = document.getElementById('uk-factory-reset-confirm-btn');
@@ -830,40 +707,28 @@ async function factoryResetSettings() {
         });
     }
 })();
-
-
 function toggleSaveSettings() {
     const chk = document.getElementById('uk-chk-settings-save-settings');
     const enabled = chk ? chk.checked : true;
-    
     if (enabled) {
-        
         saveSettingsToLocalStorage();
         $('body').toast({ 
             message: '<i class="save icon"></i> ' + I18N.t('settings.storage.enabledToast'),
             class: 'success'
         });
     } else {
-        
         clearSettingsFromLocalStorage();
     }
 }
-
-
 function setupAutoSave() {
-    
     const autoSaveElements = document.querySelectorAll('.auto-save-setting');
     autoSaveElements.forEach(element => {
         element.addEventListener('change', () => {
-            
             setTimeout(saveSettingsToLocalStorage, 50);
         });
     });
-    
     console.log(`Auto-save enabled for ${autoSaveElements.length} settings`);
 }
-
-
 if(typeof $ !== 'undefined' && $.fn.checkbox){
     $('#uk-show-local-cursor-checkbox').checkbox();
     $('#uk-circle-cursor-checkbox').checkbox();
@@ -878,8 +743,6 @@ if(typeof $ !== 'undefined' && $.fn.checkbox){
     $('#uk-terminal-scale-to-fit-checkbox').checkbox();
     $('#uk-stack-keys-enabled-checkbox').checkbox();
 }
-
-
 $(".settings-category-menu .item").on("click", function(){
     $(".settings-category-menu .item").removeClass("active");
     $(this).addClass("active");
@@ -887,29 +750,17 @@ $(".settings-category-menu .item").on("click", function(){
     $(".settings-tab-content").removeClass("active");
     $(".settings-tab-content[data-tab='" + tab + "']").addClass("active");
 });
-
-
 if(typeof updateKvmTermCalibrationStatus === 'function'){
     updateKvmTermCalibrationStatus();
 }
-
-
 if(typeof updateCapturePropertiesTable === 'function'){
     updateCapturePropertiesTable();
 }
-
-
-
-
-
 setTimeout(() => {
     const savedSettings = loadSettingsFromLocalStorage();
     if (savedSettings && savedSettings.saveToLocalStorage) {
         applySettingsToUI(savedSettings);
     }
-    
-    
     setupAutoSave();
 }, 100);
-
 </script>

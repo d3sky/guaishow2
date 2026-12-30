@@ -1,9 +1,7 @@
 (function (global) {
     'use strict';
-
     var App = global.go && global.go.main && global.go.main.App;
     var isDesktop = !!(App && typeof App.GetClientState === 'function');
-
     if (!isDesktop) {
         global.AssetPack = {
             isDesktop: false,
@@ -11,7 +9,6 @@
         };
         return;
     }
-
     var current = null;
     var panel = null;
     var lastSig = '';
@@ -22,19 +19,16 @@
     var ocrDownloadPending = false;
     var ocrNoticeUntil = 0;
     var ocrNoticeTimer = null;
-
     global.UsbKvmDesktop = {
         shell: 'wails',
         product: 'USB-KVM',
         version: ''
     };
-
     global.AssetPack = {
         isDesktop: true,
         ensure: ensurePack,
         get state() { return current; }
     };
-
     function call(method) {
         var args = Array.prototype.slice.call(arguments, 1);
         if (!App || typeof App[method] !== 'function') {
@@ -42,14 +36,12 @@
         }
         return App[method].apply(App, args);
     }
-
     function t(key, vars) {
         if (global.I18N && typeof global.I18N.t === 'function') {
             return global.I18N.t(key, vars);
         }
         return key;
     }
-
     function findPack(state, id) {
         if (!state || !state.packs) return null;
         for (var i = 0; i < state.packs.length; i++) {
@@ -57,31 +49,22 @@
         }
         return null;
     }
-
     function packName(id) {
         return t('assets.name.' + id);
     }
-
     function formatMB(bytes) {
         if (!bytes && bytes !== 0) return '';
         var mb = bytes / 1048576;
         return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(0, Math.round(bytes / 1024)) + ' KB';
     }
-
-    
-
-
-
     function ensurePack(id, onProgress) {
         return new Promise(function (resolve, reject) {
             var settled = false;
-
             function fail(err) {
                 if (settled) return;
                 settled = true;
                 reject(err instanceof Error ? err : new Error(String(err)));
             }
-
             function check() {
                 call('GetClientState').then(function (state) {
                     current = state;
@@ -104,7 +87,6 @@
                     }, 400);
                 }).catch(fail);
             }
-
             call('GetClientState').then(function (state) {
                 var p = findPack(state, id);
                 if (id === 'ocr' && p && !p.ready) {
@@ -116,11 +98,9 @@
             }).catch(fail);
         });
     }
-
     function ocrBusy(p) {
         return p.status === 'downloading' || p.status === 'extracting' || p.status === 'switching';
     }
-
     function trackOcrState(p) {
         if (!p || p.id !== 'ocr') return;
         if (ocrBusy(p)) {
@@ -132,7 +112,6 @@
             showOcrNotice();
         }
     }
-
     function showOcrNotice() {
         ocrNoticeUntil = Date.now() + OCR_DONE_NOTICE_MS;
         if (ocrNoticeTimer) clearTimeout(ocrNoticeTimer);
@@ -143,7 +122,6 @@
         }, OCR_DONE_NOTICE_MS);
         render(current);
     }
-
     function hideOcrNotice() {
         if (ocrNoticeTimer) {
             clearTimeout(ocrNoticeTimer);
@@ -151,11 +129,9 @@
         }
         ocrNoticeUntil = 0;
     }
-
     function ocrNoticeActive() {
         return ocrNoticeUntil > Date.now();
     }
-
     function ensurePanel() {
         if (panel) return panel;
         if (!document.body) return null;
@@ -167,11 +143,9 @@
         document.body.appendChild(panel);
         return panel;
     }
-
     function onPanelClick(ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('[data-asset-action]') : null;
         if (!btn) {
-            
             if (ocrNoticeActive() && panel && panel.querySelector('.asset-success') &&
                 panel.querySelectorAll('.asset-row').length === 1) {
                 hideOcrNotice();
@@ -206,7 +180,6 @@
         }
         refresh();
     }
-
     function escapeHTML(s) {
         return String(s == null ? '' : s)
             .replace(/&/g, '&amp;')
@@ -214,7 +187,6 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
     }
-
     function progressRow(name, p) {
         var pct = Math.max(0, Math.min(100, Math.round((p.progress || 0) * 100)));
         var label = p.status === 'extracting'
@@ -231,7 +203,6 @@
             '<div class="asset-bar"><span style="width:' + pct + '%"></span></div>' +
             '</div>';
     }
-
     function buildPanelHTML(state) {
         var html = '';
         if (!state) return html;
@@ -240,12 +211,10 @@
             var p = packs[i];
             if (!p) continue;
             var name = packName(p.id);
-
             if (p.status === 'downloading' || p.status === 'extracting') {
                 html += progressRow(name, p);
                 continue;
             }
-
             if (p.error && (p.status === 'error' || !p.ready)) {
                 html += '<div class="asset-row asset-error">' +
                     '<div class="asset-head"><span class="asset-title">' +
@@ -256,7 +225,6 @@
                     '</div>';
                 continue;
             }
-
             if (p.updateAvailable && !p.ignored && p.updateMode === 'prompt') {
                 html += '<div class="asset-row asset-update">' +
                     '<div class="asset-head"><span class="asset-title">' +
@@ -270,7 +238,6 @@
                     '</div></div>';
             }
         }
-
         var su = state.shellUpdate;
         if (su && su.available && !su.ignored) {
             html += '<div class="asset-row asset-shell-update">' +
@@ -284,7 +251,6 @@
                 escapeHTML(t('assets.ignore')) + '</button>' +
                 '</div></div>';
         }
-
         if (ocrNoticeActive()) {
             html += '<div class="asset-row asset-success" data-asset-action="close-ocr-done">' +
                 '<div class="asset-head"><span class="asset-title">' +
@@ -293,7 +259,6 @@
         }
         return html;
     }
-
     function render(state) {
         var html = buildPanelHTML(state);
         if (!html) {
@@ -312,7 +277,6 @@
         }
         p.style.display = 'block';
     }
-
     function refresh() {
         if (polling) return;
         polling = true;
@@ -327,7 +291,6 @@
                     }
                 }
             }
-
             var packs = (state && state.packs) || [];
             for (var i = 0; i < packs.length; i++) {
                 var pk = packs[i];
@@ -337,15 +300,12 @@
                     return;
                 }
             }
-
             render(state);
         }).catch(function () {
-            
         }).then(function () {
             polling = false;
         });
     }
-
     function startPolling() {
         if (pollTimer) return;
         refresh();
@@ -354,18 +314,15 @@
             refresh();
         }, 700);
     }
-
     function onReady() {
         ensurePanel();
         startPolling();
     }
-
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', onReady);
     } else {
         onReady();
     }
-
     document.addEventListener('i18n:change', function () {
         lastSig = '';
         refresh();
